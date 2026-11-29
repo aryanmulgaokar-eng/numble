@@ -76,6 +76,7 @@ export default function RevealScreen() {
               <div className="result-body">
                 <div className="result-top">
                   <span className="result-name">
+                    {p.emoji && <span style={{ marginRight: "4px" }}>{p.emoji}</span>}
                     {p.name}{isSelf ? " (you)" : ""}
                   </span>
                   <span className="result-pts">+{pts} pts</span>

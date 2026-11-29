@@ -6,10 +6,11 @@ import LobbyScreen from "./screens/LobbyScreen";
 import QuestionScreen from "./screens/QuestionScreen";
 import RevealScreen from "./screens/RevealScreen";
 import FinalScreen from "./screens/FinalScreen";
+import { getStats, hasPlayedToday } from "./gameData";
 
 function GameRouter() {
   const { room } = useGame();
-  const [mode, setMode] = useState("home"); // "home" | "daily" | "multi"
+  const [mode, setMode] = useState("home");
 
   // Active multiplayer game overrides everything
   if (room) {
@@ -26,7 +27,10 @@ function GameRouter() {
   if (mode === "daily") return <DailyScreen onBack={() => setMode("home")} />;
   if (mode === "multi") return <HomeScreen onBack={() => setMode("home")} />;
 
-  // Main landing — two modes
+  // Main landing
+  const stats = getStats();
+  const playedToday = hasPlayedToday();
+
   return (
     <div className="screen landing-screen">
       <div className="home-deco" aria-hidden="true">
@@ -44,8 +48,14 @@ function GameRouter() {
         <button type="button" className="mode-card mode-daily" onClick={() => setMode("daily")}>
           <div className="mode-card-icon">🗓️</div>
           <div className="mode-card-body">
-            <div className="mode-card-title">Daily Challenge</div>
+            <div className="mode-card-title">
+              Daily Challenge
+              {playedToday && <span className="played-badge">✓ Done</span>}
+            </div>
             <div className="mode-card-desc">7 questions · same for everyone · see how you rank</div>
+            {stats.currentStreak >= 2 && (
+              <div className="streak-chip">🔥 {stats.currentStreak}-day streak</div>
+            )}
           </div>
           <div className="mode-card-arrow">→</div>
         </button>
@@ -59,6 +69,17 @@ function GameRouter() {
           <div className="mode-card-arrow">→</div>
         </button>
       </div>
+
+      {/* Stats preview */}
+      {stats.gamesPlayed > 0 && (
+        <div className="landing-stats" style={{ position: "relative", zIndex: 1 }}>
+          <span>{stats.gamesPlayed} games played</span>
+          <span className="landing-stats-sep">·</span>
+          <span>avg {Math.round(stats.totalScore / stats.gamesPlayed)}</span>
+          <span className="landing-stats-sep">·</span>
+          <span>best {stats.bestScore}</span>
+        </div>
+      )}
     </div>
   );
 }

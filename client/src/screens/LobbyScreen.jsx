@@ -38,6 +38,7 @@ export default function LobbyScreen() {
         <ul className="player-list">
           {room.players.map((p) => (
             <li key={p.id} className="player-row">
+              <span className="player-emoji">{p.emoji || "🎯"}</span>
               <span className="player-name">{p.name}</span>
               {p.id === room.hostId && <span className="host-badge">Host</span>}
               {p.id === selfId && <span className="you-badge">You</span>}

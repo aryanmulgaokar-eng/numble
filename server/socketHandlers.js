@@ -56,16 +56,23 @@ module.exports = function registerSocketHandlers(io) {
 
     // ── Lobby ──────────────────────────────────────────────────────────
 
-    socket.on("create_room", ({ playerName } = {}) => {
+    function safeEmoji(e) {
+      if (typeof e !== "string") return "🎯";
+      const trimmed = e.trim().slice(0, 8);
+      return trimmed || "🎯";
+    }
+
+    socket.on("create_room", ({ playerName, emoji } = {}) => {
       const name = typeof playerName === "string" ? playerName.trim().slice(0, 20) : "";
       if (!name) return fail("Enter a name to create a room.");
       const room = createRoom(socket.id, name);
+      room.players[0].emoji = safeEmoji(emoji);
       socket.join(room.code);
       socket.data.roomCode = room.code;
       broadcastRoomUpdate(io, room);
     });
 
-    socket.on("join_room", ({ roomCode, playerName } = {}) => {
+    socket.on("join_room", ({ roomCode, playerName, emoji } = {}) => {
       const code = typeof roomCode === "string" ? roomCode.trim().toUpperCase() : "";
       const name = typeof playerName === "string" ? playerName.trim().slice(0, 20) : "";
       if (!name) return fail("Enter a name.");
@@ -76,7 +83,7 @@ module.exports = function registerSocketHandlers(io) {
       if (room.players.find((p) => p.name.toLowerCase() === name.toLowerCase())) {
         return fail("That name is already taken.");
       }
-      room.players.push({ id: socket.id, name, score: 0, submitted: false });
+      room.players.push({ id: socket.id, name, emoji: safeEmoji(emoji), score: 0, submitted: false });
       socket.join(room.code);
       socket.data.roomCode = room.code;
       broadcastRoomUpdate(io, room);

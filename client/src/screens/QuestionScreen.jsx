@@ -94,7 +94,7 @@ export default function QuestionScreen() {
             {room.players.map((p) => (
               <li key={p.id} className={`answer-status-row${p.submitted ? " done" : ""}`}>
                 <span>{p.submitted ? "✓" : "⏳"}</span>
-                <span>{p.name}{p.id === selfId ? " (you)" : ""}</span>
+                <span>{p.emoji || ""} {p.name}{p.id === selfId ? " (you)" : ""}</span>
               </li>
             ))}
           </ul>

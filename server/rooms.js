@@ -15,7 +15,7 @@ function createRoom(hostSocketId, hostName) {
     code,
     hostId: hostSocketId,
     phase: "LOBBY",
-    players: [{ id: hostSocketId, name: hostName, score: 0, submitted: false }],
+    players: [{ id: hostSocketId, name: hostName, emoji: "🎯", score: 0, submitted: false }],
     totalRounds: 7,
     roundNumber: 0,
     currentQuestion: null,

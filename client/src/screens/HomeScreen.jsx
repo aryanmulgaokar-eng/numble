@@ -1,24 +1,47 @@
 import { useState } from "react";
 import { useGame } from "../GameContext";
+import { getAvatar, setAvatar } from "../gameData";
+
+const AVATAR_EMOJIS = [
+  "🎯","🧠","🔥","⚡","🎲","🎮","🏆","🌟",
+  "🦊","🐺","🦁","🐯","🐸","🤖","👾","👻",
+  "🎭","🧙","🦄","💀","🐉","🦅","🌊","🎪",
+];
+
+function getSavedName() {
+  try { return localStorage.getItem("numble_name") ?? ""; } catch { return ""; }
+}
+
+function saveName(n) {
+  try { localStorage.setItem("numble_name", n); } catch {}
+}
 
 export default function HomeScreen() {
   const { createRoom, joinRoom, error, clearError } = useGame();
-  const [name, setName] = useState("");
+  const [avatar, setAvatarState] = useState(() => getAvatar());
+  const [name, setName] = useState(getSavedName);
   const [code, setCode] = useState("");
   const [tab, setTab] = useState("create");
+
+  function pickAvatar(e) {
+    setAvatarState(e);
+    setAvatar(e);
+  }
 
   function handleCreate(e) {
     e.preventDefault();
     if (!name.trim()) return;
     clearError();
-    createRoom(name.trim());
+    saveName(name.trim());
+    createRoom(name.trim(), avatar);
   }
 
   function handleJoin(e) {
     e.preventDefault();
     if (!name.trim() || !code.trim()) return;
     clearError();
-    joinRoom(code.trim().toUpperCase(), name.trim());
+    saveName(name.trim());
+    joinRoom(code.trim().toUpperCase(), name.trim(), avatar);
   }
 
   return (
@@ -41,6 +64,24 @@ export default function HomeScreen() {
       )}
 
       <div className="card">
+        {/* Avatar picker */}
+        <div className="avatar-section">
+          <div className="avatar-label">Your avatar</div>
+          <div className="avatar-picker">
+            {AVATAR_EMOJIS.map((e) => (
+              <button
+                key={e}
+                type="button"
+                className={`avatar-option${avatar === e ? " selected" : ""}`}
+                onClick={() => pickAvatar(e)}
+                aria-label={e}
+              >
+                {e}
+              </button>
+            ))}
+          </div>
+        </div>
+
         <div className="tab-row">
           <button
             type="button"
@@ -71,7 +112,7 @@ export default function HomeScreen() {
               />
             </label>
             <button type="submit" className="btn-primary" disabled={!name.trim()}>
-              Create room
+              {avatar} Create room
             </button>
           </form>
         ) : (
@@ -96,7 +137,7 @@ export default function HomeScreen() {
               />
             </label>
             <button type="submit" className="btn-primary" disabled={!name.trim() || !code.trim()}>
-              Join room
+              {avatar} Join room
             </button>
           </form>
         )}

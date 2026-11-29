@@ -1,0 +1,46 @@
+import { createContext, useContext, useEffect, useState, useRef } from "react";
+import { socket } from "./socket";
+
+const GameContext = createContext(null);
+
+export function GameProvider({ children }) {
+  const [room, setRoom] = useState(null);
+  const [selfId, setSelfId] = useState(socket.id ?? null);
+  const [error, setError] = useState(null);
+
+  useEffect(() => {
+    function onConnect() { setSelfId(socket.id); }
+    function onRoomUpdate(data) { setRoom(data); setError(null); }
+    function onError(msg) { setError(msg); }
+
+    socket.on("connect", onConnect);
+    socket.on("room_update", onRoomUpdate);
+    socket.on("error_message", onError);
+
+    return () => {
+      socket.off("connect", onConnect);
+      socket.off("room_update", onRoomUpdate);
+      socket.off("error_message", onError);
+    };
+  }, []);
+
+  const value = {
+    room,
+    selfId,
+    error,
+    clearError: () => setError(null),
+    createRoom: (playerName) => socket.emit("create_room", { playerName }),
+    joinRoom: (roomCode, playerName) => socket.emit("join_room", { roomCode, playerName }),
+    setRounds: (n) => socket.emit("set_rounds", { totalRounds: n }),
+    startGame: () => socket.emit("start_game"),
+    submitAnswer: (answer) => socket.emit("submit_answer", { answer }),
+    nextRound: () => socket.emit("next_round"),
+    playAgain: () => socket.emit("play_again"),
+  };
+
+  return <GameContext.Provider value={value}>{children}</GameContext.Provider>;
+}
+
+export function useGame() {
+  return useContext(GameContext);
+}

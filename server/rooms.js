@@ -1,0 +1,39 @@
+const rooms = new Map();
+
+function generateCode() {
+  const chars = "ABCDEFGHJKLMNPQRSTUVWXYZ23456789";
+  let code = "";
+  for (let i = 0; i < 5; i++) code += chars[Math.floor(Math.random() * chars.length)];
+  return code;
+}
+
+function createRoom(hostSocketId, hostName) {
+  let code;
+  do { code = generateCode(); } while (rooms.has(code));
+
+  const room = {
+    code,
+    hostId: hostSocketId,
+    phase: "LOBBY",
+    players: [{ id: hostSocketId, name: hostName, score: 0, submitted: false }],
+    totalRounds: 7,
+    roundNumber: 0,
+    currentQuestion: null,
+    correctAnswer: null,
+    answers: {},
+    roundScores: {},
+    phaseDeadline: null,
+    phaseTimer: null,
+  };
+  rooms.set(code, room);
+  return room;
+}
+
+function findPlayer(room, socketId) {
+  return room.players.find((p) => p.id === socketId) ?? null;
+}
+
+function getRoom(code) { return rooms.get(code) ?? null; }
+function deleteRoom(code) { rooms.delete(code); }
+
+module.exports = { rooms, createRoom, findPlayer, getRoom, deleteRoom };

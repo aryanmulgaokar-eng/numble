@@ -1,0 +1,88 @@
+import { useState } from "react";
+import { useGame } from "../GameContext";
+
+function copyCode(code) {
+  const url = `${window.location.origin}?room=${code}`;
+  navigator.clipboard?.writeText(url).catch(() => {});
+}
+
+export default function LobbyScreen() {
+  const { room, selfId, setRounds, startGame, error } = useGame();
+  const isHost = selfId === room.hostId;
+  const [copied, setCopied] = useState(false);
+
+  function handleCopy() {
+    copyCode(room.code);
+    setCopied(true);
+    setTimeout(() => setCopied(false), 2000);
+  }
+
+  const ROUND_OPTIONS = [3, 5, 7, 10, 15];
+
+  return (
+    <div className="screen lobby-screen">
+      <h1 className="screen-title">Waiting room</h1>
+
+      <div className="room-code-block">
+        <span className="room-code-label">Room code</span>
+        <span className="room-code">{room.code}</span>
+        <button type="button" className="btn-copy" onClick={handleCopy}>
+          {copied ? "✓ Copied!" : "Copy invite link"}
+        </button>
+      </div>
+
+      {error && <div className="error-banner">{error}</div>}
+
+      <div className="card">
+        <h2 className="card-title">Players ({room.players.length})</h2>
+        <ul className="player-list">
+          {room.players.map((p) => (
+            <li key={p.id} className="player-row">
+              <span className="player-name">{p.name}</span>
+              {p.id === room.hostId && <span className="host-badge">Host</span>}
+              {p.id === selfId && <span className="you-badge">You</span>}
+            </li>
+          ))}
+        </ul>
+      </div>
+
+      {isHost && (
+        <div className="card">
+          <h2 className="card-title">Rounds</h2>
+          <div className="round-options">
+            {ROUND_OPTIONS.map((n) => (
+              <button
+                key={n}
+                type="button"
+                className={`round-btn${room.totalRounds === n ? " active" : ""}`}
+                onClick={() => setRounds(n)}
+              >
+                {n}
+              </button>
+            ))}
+          </div>
+          <p className="hint-text">{room.totalRounds} rounds selected</p>
+        </div>
+      )}
+
+      {!isHost && (
+        <div className="card settings-preview">
+          <span className="hint-text">{room.totalRounds} rounds · Waiting for host to start…</span>
+        </div>
+      )}
+
+      {isHost ? (
+        <button
+          type="button"
+          className="btn-primary btn-large"
+          disabled={room.players.length < 2}
+          onClick={startGame}
+        >
+          {room.players.length < 2 ? "Need at least 2 players" : "Start game →"}
+        </button>
+      ) : (
+        <p className="waiting-hint">Waiting for the host to start the game…</p>
+      )}
+    </div>
+  );
+}

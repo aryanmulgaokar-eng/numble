@@ -1218,6 +1218,253 @@ ul { list-style: none; }
   to   { transform: scale(1);   opacity: 1; }
 }
 
+/* ── Sound toggle ── */
+.sound-toggle {
+  position: fixed;
+  top: 16px;
+  right: 16px;
+  z-index: 100;
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  font-size: 1.1rem;
+  padding: 7px 10px;
+  cursor: pointer;
+  transition: background 0.15s;
+}
+.sound-toggle:hover { background: var(--border); }
+
+/* ── Level system (landing) ── */
+.landing-level {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  justify-content: center;
+  margin-top: 12px;
+}
+
+.landing-lv-icon { font-size: 1.5rem; }
+
+.landing-lv-info {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 5px;
+  min-width: 120px;
+}
+
+.landing-lv-name {
+  font-family: var(--font-heading);
+  font-size: 0.9rem;
+  font-weight: 700;
+}
+
+.landing-lv-bar {
+  width: 100%;
+  height: 5px;
+  background: var(--border);
+  border-radius: 3px;
+  overflow: hidden;
+}
+
+.landing-lv-fill {
+  height: 100%;
+  border-radius: 3px;
+  transition: width 1s ease;
+}
+
+/* ── Level row in results ── */
+.level-row {
+  flex-direction: row !important;
+  align-items: center;
+  gap: 14px !important;
+  padding: 14px 16px !important;
+}
+
+.level-left {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  flex: 1;
+}
+
+.level-icon { font-size: 1.5rem; flex-shrink: 0; }
+.level-name { font-family: var(--font-heading); font-weight: 700; font-size: 0.95rem; }
+.level-next { font-size: 0.72rem; color: var(--text2); margin-top: 2px; }
+
+.level-bar-wrap {
+  width: 80px;
+  height: 6px;
+  background: var(--border);
+  border-radius: 3px;
+  overflow: hidden;
+  flex-shrink: 0;
+}
+
+.level-bar-fill {
+  height: 100%;
+  border-radius: 3px;
+  transition: width 1s ease;
+}
+
+/* ── Share section ── */
+.share-section { gap: 12px !important; }
+
+.result-card-canvas {
+  width: 100%;
+  max-width: 320px;
+  border-radius: 10px;
+  align-self: center;
+  display: block;
+}
+
+.share-buttons {
+  display: flex;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+
+.share-opt {
+  flex: 1;
+  min-width: 80px;
+  padding: 10px 12px;
+  border-radius: 10px;
+  background: var(--bg2);
+  border: 1px solid var(--border);
+  color: var(--text);
+  font-size: 0.85rem;
+  font-weight: 600;
+  cursor: pointer;
+  transition: background 0.15s, transform 0.1s;
+  text-align: center;
+  white-space: nowrap;
+}
+.share-opt:hover  { background: var(--border); }
+.share-opt:active { transform: scale(0.97); }
+.share-opt:disabled { opacity: 0.4; cursor: default; }
+
+.share-opt-primary {
+  background: rgba(108,99,255,0.14);
+  border-color: rgba(108,99,255,0.35);
+  color: var(--accent);
+}
+.share-opt-primary:hover { background: rgba(108,99,255,0.24); }
+
+.share-opt-twitter {
+  background: rgba(0,0,0,0.3);
+  border-color: rgba(255,255,255,0.1);
+  color: var(--text);
+}
+.share-opt-twitter:hover { background: rgba(255,255,255,0.08); }
+
+/* ── Leaderboard ── */
+.lb-list {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.lb-row {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 8px 10px;
+  border-radius: 8px;
+  background: var(--bg2);
+  font-size: 0.88rem;
+}
+
+.lb-medal {
+  min-width: 28px;
+  text-align: center;
+  font-size: 1rem;
+}
+
+.lb-name { flex: 1; font-weight: 500; }
+
+.lb-score {
+  font-family: var(--font-heading);
+  font-weight: 700;
+  color: var(--accent);
+  font-size: 0.9rem;
+}
+
+/* ── Merch banner ── */
+.merch-banner {
+  width: 100%;
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  padding: 16px 18px;
+  border-radius: 14px;
+  background: linear-gradient(135deg, rgba(249,115,22,0.12), rgba(251,191,36,0.1));
+  border: 1px solid rgba(249,115,22,0.3);
+  text-decoration: none;
+  color: var(--text);
+  transition: transform 0.15s, box-shadow 0.15s;
+}
+.merch-banner:hover {
+  transform: translateY(-2px);
+  box-shadow: 0 6px 24px rgba(249,115,22,0.15);
+}
+
+.merch-icon { font-size: 1.8rem; flex-shrink: 0; }
+.merch-body { flex: 1; }
+.merch-title { font-weight: 700; font-size: 0.95rem; }
+.merch-sub   { font-size: 0.78rem; color: var(--text2); margin-top: 2px; }
+.merch-arrow { font-size: 1.1rem; color: var(--text2); }
+
+/* ── Pro upsell ── */
+.pro-banner {
+  width: 100%;
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  padding: 16px 18px;
+  border-radius: 14px;
+  background: linear-gradient(135deg, rgba(139,92,246,0.12), rgba(108,99,255,0.1));
+  border: 1px solid rgba(139,92,246,0.3);
+}
+
+.pro-star { font-size: 1.5rem; flex-shrink: 0; }
+.pro-body  { flex: 1; }
+.pro-title { font-weight: 700; font-size: 0.95rem; display: flex; align-items: center; gap: 8px; }
+.pro-sub   { font-size: 0.78rem; color: var(--text2); margin-top: 2px; }
+.pro-badge {
+  font-size: 0.65rem;
+  padding: 2px 7px;
+  border-radius: 999px;
+  background: rgba(139,92,246,0.25);
+  color: #a78bfa;
+  font-weight: 700;
+  letter-spacing: 0.04em;
+}
+
+/* ── Landing footer ── */
+.landing-footer {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+  justify-content: center;
+  font-size: 0.82rem;
+  margin-top: 4px;
+}
+
+.footer-link {
+  color: var(--text2);
+  text-decoration: none;
+  transition: color 0.15s;
+  cursor: pointer;
+  background: none;
+  border: none;
+  font-size: inherit;
+  font-family: inherit;
+}
+.footer-link:hover { color: var(--text); }
+.footer-sep { opacity: 0.3; }
+.footer-pro { color: #a78bfa; }
+
 /* ── Responsive ── */
 @media (max-width: 480px) {
   .screen { padding: 16px 16px 40px; }
@@ -1226,4 +1473,6 @@ ul { list-style: none; }
   .correct-value { font-size: 1.6rem; }
   .stat-val { font-size: 1.1rem; }
   .avatar-option { width: 36px; height: 36px; font-size: 1.1rem; }
+  .share-buttons { flex-direction: column; }
+  .result-card-canvas { max-width: 100%; }
 }

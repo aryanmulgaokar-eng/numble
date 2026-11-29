@@ -111,6 +111,35 @@ export function recordDailyResult(date, totalScore, breakdown) {
   return newlyEarned.filter(Boolean);
 }
 
+// ── Level / XP ─────────────────────────────────────────────────────────────
+
+export const LEVELS = [
+  { min: 0,     name: "Rookie",     icon: "🌱", color: "#9090b0" },
+  { min: 500,   name: "Apprentice", icon: "📐", color: "#22d3a0" },
+  { min: 1500,  name: "Explorer",   icon: "🔭", color: "#6c63ff" },
+  { min: 3500,  name: "Analyst",    icon: "🧮", color: "#8b5cf6" },
+  { min: 7000,  name: "Expert",     icon: "⚡", color: "#fbbf24" },
+  { min: 12500, name: "Master",     icon: "🏆", color: "#f97316" },
+  { min: 20000, name: "Legend",     icon: "👑", color: "#ef4444" },
+];
+
+export function getLevel(totalXP) {
+  let lv = LEVELS[0];
+  for (const l of LEVELS) { if (totalXP >= l.min) lv = l; }
+  return lv;
+}
+
+export function getLevelProgress(totalXP) {
+  const cur  = getLevel(totalXP);
+  const idx  = LEVELS.indexOf(LEVELS.find((l) => l.min === cur.min));
+  const next = LEVELS[idx + 1] ?? null;
+  if (!next) return { cur, next: null, pct: 100 };
+  const pct = Math.min(100, Math.round(((totalXP - cur.min) / (next.min - cur.min)) * 100));
+  return { cur, next, pct };
+}
+
+// ── Share card ──────────────────────────────────────────────────────────────
+
 export function buildShareText(date, totalScore, breakdown) {
   const dots = breakdown.map((b) => {
     if (b.pts >= 70) return "🟢";

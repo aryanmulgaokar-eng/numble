@@ -31,7 +31,7 @@ async function ensureToday() {
     }
   }
 
-  const entry = { questions, answers, scores: [] };
+  const entry = { questions, answers, scores: [], leaderboard: [] };
   cache.set(date, entry);
 
   // Prune old dates
@@ -48,8 +48,8 @@ async function getDailyQuestions() {
   return { date: today(), questions: entry.questions };
 }
 
-// Scores submitted answers server-side, records score, returns breakdown + distribution
-async function submitDailyAnswers(guesses) {
+// Scores submitted answers server-side, records score, returns breakdown + distribution + leaderboard
+async function submitDailyAnswers(guesses, name) {
   const entry = await ensureToday();
   if (!Array.isArray(guesses) || guesses.length !== 7) return null;
 
@@ -71,7 +71,25 @@ async function submitDailyAnswers(guesses) {
 
   entry.scores.push(totalScore);
 
-  return { totalScore, breakdown, distribution: [...entry.scores] };
+  // Leaderboard: top 10 named entries
+  if (typeof name === "string" && name.trim()) {
+    const safeName = name.trim().slice(0, 20);
+    entry.leaderboard.push({ name: safeName, score: totalScore });
+    entry.leaderboard.sort((a, b) => b.score - a.score);
+    if (entry.leaderboard.length > 10) entry.leaderboard.length = 10;
+  }
+
+  return {
+    totalScore,
+    breakdown,
+    distribution: [...entry.scores],
+    leaderboard: [...entry.leaderboard],
+  };
 }
 
-module.exports = { getDailyQuestions, submitDailyAnswers };
+async function getDailyLeaderboard() {
+  const entry = await ensureToday();
+  return { leaderboard: [...entry.leaderboard], totalPlayers: entry.scores.length };
+}
+
+module.exports = { getDailyQuestions, submitDailyAnswers, getDailyLeaderboard };

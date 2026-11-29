@@ -4,6 +4,7 @@ const express = require("express");
 const { createServer } = require("http");
 const { Server } = require("socket.io");
 const registerSocketHandlers = require("./socketHandlers");
+const { getDailyQuestions, submitDailyAnswers } = require("./dailyChallenge");
 
 const PORT = process.env.PORT || 3002;
 const isProduction = process.env.NODE_ENV === "production";
@@ -17,6 +18,29 @@ const io = new Server(httpServer, {
 });
 
 registerSocketHandlers(io);
+
+// Daily challenge endpoints
+app.get("/api/daily/questions", async (_req, res) => {
+  try {
+    const data = await getDailyQuestions();
+    res.json(data);
+  } catch (err) {
+    console.error("Failed to get daily questions:", err);
+    res.status(500).json({ error: "Failed to generate questions" });
+  }
+});
+
+app.post("/api/daily/submit", async (req, res) => {
+  try {
+    const { answers } = req.body ?? {};
+    const result = await submitDailyAnswers(answers);
+    if (!result) return res.status(400).json({ error: "Invalid submission" });
+    res.json(result);
+  } catch (err) {
+    console.error("Failed to submit daily answers:", err);
+    res.status(500).json({ error: "Submission failed" });
+  }
+});
 
 if (isProduction) {
   const clientDist = path.join(__dirname, "../client/dist");

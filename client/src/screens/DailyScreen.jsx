@@ -193,6 +193,8 @@ export default function DailyScreen({ onBack }) {
   const [error, setError] = useState(null);
   const timerRef = useRef(null);
   const inputRef = useRef(null);
+  // Ref tracks answers synchronously so the submit call always has the full set
+  const answersRef = useRef(Array(7).fill(null));
 
   // Check if already played today
   useEffect(() => {
@@ -217,6 +219,7 @@ export default function DailyScreen({ onBack }) {
       setQuestions(data.questions);
       setQIdx(0);
       setAnswers(Array(7).fill(null));
+      answersRef.current = Array(7).fill(null);
       setDraft("");
       setTimeLeft(QUESTION_TIME);
       setPhase("playing");
@@ -249,23 +252,13 @@ export default function DailyScreen({ onBack }) {
 
   const advanceQuestion = useCallback((guess) => {
     clearInterval(timerRef.current);
-    setAnswers((prev) => {
-      const next = [...prev];
-      next[qIdx] = guess;
-      return next;
-    });
+    answersRef.current[qIdx] = guess;
+    setAnswers([...answersRef.current]);
 
     if (qIdx < 6) {
       setQIdx((i) => i + 1);
-      // phase stays "playing", useEffect above reruns on qIdx change
     } else {
-      // Last question — submit
-      setAnswers((prev) => {
-        const finalAnswers = [...prev];
-        finalAnswers[qIdx] = guess;
-        submitAnswers(finalAnswers);
-        return finalAnswers;
-      });
+      submitAnswers([...answersRef.current]);
       setPhase("submitting");
     }
   }, [qIdx]); // eslint-disable-line react-hooks/exhaustive-deps

@@ -1218,6 +1218,45 @@ ul { list-style: none; }
   to   { transform: scale(1);   opacity: 1; }
 }
 
+/* ── Daily top nav ── */
+.daily-top-nav {
+  width: 100%;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding-bottom: 4px;
+}
+
+.daily-nav-logo {
+  font-family: var(--font-heading);
+  font-size: 1rem;
+  font-weight: 700;
+  color: var(--text);
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.daily-nav-logo span {
+  background: linear-gradient(135deg, #fff 30%, var(--accent));
+  -webkit-background-clip: text;
+  -webkit-text-fill-color: transparent;
+  background-clip: text;
+}
+
+.daily-nav-multi {
+  padding: 7px 14px;
+  border-radius: 10px;
+  background: var(--surface);
+  border: 1px solid var(--border);
+  color: var(--text2);
+  font-size: 0.82rem;
+  font-weight: 600;
+  cursor: pointer;
+  transition: background 0.15s, color 0.15s;
+}
+.daily-nav-multi:hover { background: var(--border); color: var(--text); }
+
 /* ── Sound toggle ── */
 .sound-toggle {
   position: fixed;

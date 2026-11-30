@@ -1,4 +1,4 @@
-const { generateQuestion } = require("./questionGenerator");
+const { getDailyQuestionsForDate } = require("./questionGenerator");
 
 // In-memory cache: date string → { questions, answers, scores[] }
 const cache = new Map();
@@ -17,19 +17,9 @@ async function ensureToday() {
   const date = today();
   if (cache.has(date)) return cache.get(date);
 
-  // Generate 7 questions sequentially so we don't hammer the AI
-  const questions = [];
-  const answers = [];
-  for (let i = 0; i < 7; i++) {
-    try {
-      const q = await generateQuestion();
-      questions.push({ question: q.question, unit: q.unit, hint: q.hint });
-      answers.push(q.answer);
-    } catch {
-      questions.push({ question: "How many bones are in the adult human body?", unit: "bones", hint: "More than 100, less than 250" });
-      answers.push(206);
-    }
-  }
+  const rawQuestions = await getDailyQuestionsForDate(date);
+  const questions = rawQuestions.map(q => ({ question: q.question, unit: q.unit, hint: q.hint }));
+  const answers = rawQuestions.map(q => q.answer);
 
   const entry = { questions, answers, scores: [], leaderboard: [] };
   cache.set(date, entry);

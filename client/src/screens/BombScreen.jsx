@@ -1,5 +1,6 @@
 import { useState, useEffect, useRef } from "react";
 import { useGame } from "../GameContext";
+import { Lives } from "../components/Lives";
 
 function useCountdown(deadline) {
   const [ms, setMs] = useState(deadline ? Math.max(0, deadline - Date.now()) : 0);
@@ -13,18 +14,6 @@ function useCountdown(deadline) {
   return ms;
 }
 
-function Lives({ count }) {
-  return (
-    <span className="lives-display">
-      {Array.from({ length: 3 }).map((_, i) => (
-        <span key={i} className={i < count ? "life-full" : "life-empty"}>
-          {i < count ? "❤️" : "🖤"}
-        </span>
-      ))}
-    </span>
-  );
-}
-
 export default function BombScreen() {
   const { room, selfId, submitAnswer } = useGame();
   const [draft, setDraft] = useState("");
@@ -32,7 +21,7 @@ export default function BombScreen() {
   const inputRef = useRef(null);
   const msLeft = useCountdown(room.phaseDeadline);
   const secsLeft = Math.ceil(msLeft / 1000);
-  const pct = room.phaseDeadline ? Math.min(1, msLeft / 15000) : 1;
+  const pct = room.phaseDeadline && room.phaseDuration ? Math.min(1, msLeft / room.phaseDuration) : 1;
 
   const isBombHolder = room.isBombHolder;
   const bombHolderPlayer = room.players.find(p => p.id === room.bombHolder);
@@ -54,7 +43,8 @@ export default function BombScreen() {
   }
 
   const { question, unit, hint } = room.currentQuestion ?? {};
-  const myLives = room.lives?.[selfId] ?? 3;
+  const maxLives = room.settings?.startLives ?? 3;
+  const myLives = room.lives?.[selfId] ?? maxLives;
   const isEliminated = (room.eliminated || []).includes(selfId);
 
   return (
@@ -81,7 +71,7 @@ export default function BombScreen() {
           {isBombHolder && <span className="you-tag"> (you!)</span>}
         </div>
         {bombHolderPlayer && (
-          <Lives count={room.lives?.[bombHolderPlayer.id] ?? 3} />
+          <Lives count={room.lives?.[bombHolderPlayer.id] ?? maxLives} max={maxLives} />
         )}
       </div>
 
@@ -141,7 +131,7 @@ export default function BombScreen() {
             {room.players.filter(p => !(room.eliminated || []).includes(p.id)).map(p => (
               <div key={p.id} className="lives-row">
                 <span className="lives-name">{p.emoji} {p.name}{p.id === selfId ? " (you)" : ""}</span>
-                <Lives count={room.lives?.[p.id] ?? 3} />
+                <Lives count={room.lives?.[p.id] ?? maxLives} max={maxLives} />
               </div>
             ))}
           </div>
@@ -150,7 +140,7 @@ export default function BombScreen() {
 
       <div className="my-lives-bar">
         <span className="my-lives-label">Your lives:</span>
-        <Lives count={myLives} />
+        <Lives count={myLives} max={maxLives} />
       </div>
     </div>
   );

@@ -34,6 +34,7 @@ export function GameProvider({ children }) {
     setRounds: (n) => socket.emit("set_rounds", { totalRounds: n }),
     setGameMode: (mode) => socket.emit("set_game_mode", { mode }),
     setPublic: (isPublic) => socket.emit("set_public", { isPublic }),
+    setSettings: (settings) => socket.emit("set_settings", { settings }),
     startGame: () => socket.emit("start_game"),
     submitAnswer: (answer) => socket.emit("submit_answer", { answer }),
     submitChainAnswer: (answer, hl) => socket.emit("submit_answer", { answer, hl }),

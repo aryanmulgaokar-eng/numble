@@ -1,22 +1,11 @@
 import { useEffect, useRef, useState } from "react";
 import { useGame } from "../GameContext";
+import { Lives, RegenBar } from "../components/Lives";
 
 function formatNum(n) {
   if (n === null || n === undefined) return "—";
   if (!isFinite(n)) return String(n);
   return new Intl.NumberFormat().format(n);
-}
-
-function Lives({ count }) {
-  return (
-    <span className="lives-display">
-      {Array.from({ length: 3 }).map((_, i) => (
-        <span key={i} className={i < count ? "life-full" : "life-empty"}>
-          {i < count ? "❤️" : "🖤"}
-        </span>
-      ))}
-    </span>
-  );
 }
 
 export default function ChainRevealScreen() {
@@ -27,8 +16,10 @@ export default function ChainRevealScreen() {
 
   const { question, unit } = room.currentQuestion ?? {};
   const answer = room.correctAnswer;
-  const prevAnswer = room.chainRevealPrevAnswer; // the reference used for H/L this round
+  const prevAnswer = room.chainRevealPrevAnswer;
   const wasZapped = (room.zappedPlayers || []).includes(selfId);
+  const maxLives = room.settings?.startLives ?? 3;
+  const threshold = room.settings?.regenThreshold ?? 150;
 
   const sorted = [...room.players]
     .filter(p => !(room.eliminated || []).includes(p.id) || (room.roundScores?.[p.id] ?? 0) > 0)
@@ -88,7 +79,9 @@ export default function ChainRevealScreen() {
           const isHolder = p.id === room.chainHolder;
           const hl = room.chainHLChoices?.[p.id];
           const isSelf = p.id === selfId;
-          const lives = room.lives?.[p.id] ?? 3;
+          const lives = room.lives?.[p.id] ?? maxLives;
+          const regenned = (room.regenPlayers || []).includes(p.id);
+          const progress = room.regenProgress?.[p.id] ?? 0;
 
           return (
             <div
@@ -120,7 +113,9 @@ export default function ChainRevealScreen() {
                   )}
                 </div>
                 <div className="result-lives-row">
-                  <Lives count={lives} />
+                  {regenned && <span className="regen-flash">💚 +1</span>}
+                  <Lives count={lives} max={maxLives} />
+                  <RegenBar progress={progress} threshold={threshold} />
                 </div>
               </div>
               <div className="result-total">

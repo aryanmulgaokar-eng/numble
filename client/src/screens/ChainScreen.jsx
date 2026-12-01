@@ -1,5 +1,6 @@
 import { useState, useEffect, useRef } from "react";
 import { useGame } from "../GameContext";
+import { Lives } from "../components/Lives";
 
 function useCountdown(deadline) {
   const [ms, setMs] = useState(deadline ? Math.max(0, deadline - Date.now()) : 0);
@@ -19,18 +20,6 @@ function formatNum(n) {
   return new Intl.NumberFormat().format(n);
 }
 
-function Lives({ count }) {
-  return (
-    <span className="lives-display">
-      {Array.from({ length: 3 }).map((_, i) => (
-        <span key={i} className={i < count ? "life-full" : "life-empty"}>
-          {i < count ? "❤️" : "🖤"}
-        </span>
-      ))}
-    </span>
-  );
-}
-
 export default function ChainScreen() {
   const { room, selfId, submitChainAnswer, submitChainHL } = useGame();
   const [draft, setDraft] = useState("");
@@ -39,7 +28,7 @@ export default function ChainScreen() {
   const inputRef = useRef(null);
   const msLeft = useCountdown(room.phaseDeadline);
   const secsLeft = Math.ceil(msLeft / 1000);
-  const pct = room.phaseDeadline ? Math.min(1, msLeft / 15000) : 1;
+  const pct = room.phaseDeadline && room.phaseDuration ? Math.min(1, msLeft / room.phaseDuration) : 1;
 
   const isChainHolder = room.isChainHolder;
   const chainHolderPlayer = room.players.find(p => p.id === room.chainHolder);
@@ -47,7 +36,8 @@ export default function ChainScreen() {
   const alreadySubmitted = myPlayer?.submitted || submitted;
   const isEliminated = (room.eliminated || []).includes(selfId);
   const hasPrevious = room.chainPreviousAnswer !== null && room.chainPreviousAnswer !== undefined;
-  const myLives = room.lives?.[selfId] ?? 3;
+  const maxLives = room.settings?.startLives ?? 3;
+  const myLives = room.lives?.[selfId] ?? maxLives;
 
   useEffect(() => {
     setDraft("");
@@ -108,7 +98,7 @@ export default function ChainScreen() {
           {isChainHolder && <span className="you-tag"> (you!)</span>}
         </div>
         {chainHolderPlayer && (
-          <Lives count={room.lives?.[chainHolderPlayer.id] ?? 3} />
+          <Lives count={room.lives?.[chainHolderPlayer.id] ?? maxLives} max={maxLives} />
         )}
       </div>
 
@@ -216,7 +206,7 @@ export default function ChainScreen() {
 
       <div className="my-lives-bar">
         <span className="my-lives-label">Your lives:</span>
-        <Lives count={myLives} />
+        <Lives count={myLives} max={maxLives} />
       </div>
     </div>
   );

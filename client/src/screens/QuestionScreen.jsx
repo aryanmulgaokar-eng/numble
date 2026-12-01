@@ -25,7 +25,7 @@ export default function QuestionScreen() {
   const inputRef = useRef(null);
   const msLeft = useCountdown(room.phaseDeadline);
   const secsLeft = Math.ceil(msLeft / 1000);
-  const pct = room.phaseDeadline ? Math.min(1, msLeft / 60000) : 1;
+  const pct = room.phaseDeadline && room.phaseDuration ? Math.min(1, msLeft / room.phaseDuration) : 1;
 
   const isGenerating = room.phase === "GENERATING";
   const myPlayer = room.players.find((p) => p.id === selfId);

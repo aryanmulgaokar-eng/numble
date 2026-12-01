@@ -1,22 +1,11 @@
 import { useEffect, useRef, useState } from "react";
 import { useGame } from "../GameContext";
+import { Lives, RegenBar } from "../components/Lives";
 
 function formatNum(n) {
   if (n === null || n === undefined) return "—";
   if (!isFinite(n)) return String(n);
   return new Intl.NumberFormat().format(n);
-}
-
-function Lives({ count }) {
-  return (
-    <span className="lives-display">
-      {Array.from({ length: 3 }).map((_, i) => (
-        <span key={i} className={i < count ? "life-full" : "life-empty"}>
-          {i < count ? "❤️" : "🖤"}
-        </span>
-      ))}
-    </span>
-  );
 }
 
 export default function BombRevealScreen() {
@@ -29,6 +18,8 @@ export default function BombRevealScreen() {
   const answer = room.correctAnswer;
   const exploded = room.bombExploded;
   const holderPlayer = room.players.find(p => p.id === room.bombHolder);
+  const maxLives = room.settings?.startLives ?? 3;
+  const threshold = room.settings?.regenThreshold ?? 150;
   const holderScore = room.roundScores?.[room.bombHolder] ?? 0;
   const holderGuess = room.answers?.[room.bombHolder];
 
@@ -99,15 +90,23 @@ export default function BombRevealScreen() {
       <div className="lives-overview">
         <h3 className="lives-title">Lives remaining</h3>
         {room.players.map(p => {
-          const lives = room.lives?.[p.id] ?? 3;
+          const lives = room.lives?.[p.id] ?? maxLives;
           const elim = (room.eliminated || []).includes(p.id);
+          const regenned = (room.regenPlayers || []).includes(p.id);
+          const progress = room.regenProgress?.[p.id] ?? 0;
           return (
             <div key={p.id} className={`lives-row${elim ? " eliminated-row" : ""}`}>
-              <span className="lives-name">
-                {p.emoji} {p.name}{p.id === selfId ? " (you)" : ""}
-                {elim && " 💀"}
-              </span>
-              <Lives count={lives} />
+              <div className="lives-row-main">
+                <span className="lives-name">
+                  {p.emoji} {p.name}{p.id === selfId ? " (you)" : ""}
+                  {elim && " 💀"}
+                </span>
+                <div className="lives-right">
+                  {regenned && <span className="regen-flash">💚 +1</span>}
+                  <Lives count={lives} max={maxLives} />
+                </div>
+              </div>
+              <RegenBar progress={progress} threshold={threshold} />
             </div>
           );
         })}

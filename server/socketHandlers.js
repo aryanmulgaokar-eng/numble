@@ -8,13 +8,10 @@ const PHASES = {
   QUESTION: "QUESTION",
   REVEAL: "REVEAL",
   GAME_OVER: "GAME_OVER",
-  // Bomb mode
   BOMB_QUESTION: "BOMB_QUESTION",
   BOMB_REVEAL: "BOMB_REVEAL",
-  // Reaction mode
   REACT_QUESTION: "REACT_QUESTION",
   REACT_REVEAL: "REACT_REVEAL",
-  // Chain mode
   CHAIN_QUESTION: "CHAIN_QUESTION",
   CHAIN_REVEAL: "CHAIN_REVEAL",
 };
@@ -24,14 +21,11 @@ const REVEAL_PHASES = new Set([
   PHASES.BOMB_REVEAL, PHASES.REACT_REVEAL, PHASES.CHAIN_REVEAL,
 ]);
 
-const QUESTION_DURATION_MS  = 60000;
-const REVEAL_DURATION_MS    = 10000;
-const BOMB_DURATION_MS      = 15000;
-const BOMB_REVEAL_MS        = 8000;
-const REACT_DURATION_MS     = 20000;
-const REACT_REVEAL_MS       = 10000;
-const CHAIN_DURATION_MS     = 15000;
-const CHAIN_REVEAL_MS       = 8000;
+// Reveal auto-advance durations (not user-configurable)
+const REVEAL_DURATION_MS = 10000;
+const BOMB_REVEAL_MS     = 8000;
+const REACT_REVEAL_MS    = 10000;
+const CHAIN_REVEAL_MS    = 8000;
 
 function calculateScore(guess, answer) {
   if (!isFinite(guess) || !isFinite(answer) || answer === 0) return 0;
@@ -57,6 +51,7 @@ function roomSnapshot(room, forPlayerId) {
     answers: showAnswer ? room.answers : {},
     roundScores: showAnswer ? room.roundScores : {},
     phaseDeadline: room.phaseDeadline,
+    phaseDuration: room.phaseDuration ?? null,
     myAnswer: room.answers[forPlayerId] ?? null,
     submitted: room.players.find((p) => p.id === forPlayerId)?.submitted ?? false,
     // Mode fields
@@ -80,6 +75,10 @@ function roomSnapshot(room, forPlayerId) {
     chainHLChoices: showAnswer ? (room.chainHLChoices || {}) : { [forPlayerId]: room.chainHLChoices?.[forPlayerId] ?? null },
     isChainHolder: forPlayerId === room.chainHolder,
     myChainHL: room.chainHLChoices?.[forPlayerId] ?? null,
+    // Settings & regen
+    settings: room.settings || {},
+    regenProgress: room.regenProgress || {},
+    regenPlayers: room.regenPlayers || [],
   };
 }
 
@@ -94,9 +93,15 @@ module.exports = function registerSocketHandlers(io) {
   // ── Lives helpers ──────────────────────────────────────────────────────
 
   function initLives(room) {
+    const startLives = room.settings?.startLives ?? 3;
     room.lives = {};
     room.eliminated = [];
-    for (const p of room.players) room.lives[p.id] = 3;
+    room.regenProgress = {};
+    room.regenPlayers = [];
+    for (const p of room.players) {
+      room.lives[p.id] = startLives;
+      room.regenProgress[p.id] = 0;
+    }
   }
 
   function activePlayers(room) {
@@ -113,11 +118,33 @@ module.exports = function registerSocketHandlers(io) {
     return false;
   }
 
+  // Add points to a player's score and check for life regen
+  function addPoints(room, playerId, pts) {
+    if (!pts || pts <= 0) return;
+    const player = room.players.find(p => p.id === playerId);
+    if (!player) return;
+    player.score += pts;
+
+    const threshold = room.settings?.regenThreshold ?? 150;
+    if (threshold <= 0 || !room.lives || room.lives[playerId] === undefined) return;
+
+    room.regenProgress[playerId] = (room.regenProgress[playerId] || 0) + pts;
+    const maxLives = room.settings?.startLives ?? 3;
+
+    if (room.lives[playerId] > 0 && room.lives[playerId] < maxLives && room.regenProgress[playerId] >= threshold) {
+      room.lives[playerId] += 1;
+      room.regenProgress[playerId] = 0;
+      if (!room.regenPlayers) room.regenPlayers = [];
+      if (!room.regenPlayers.includes(playerId)) room.regenPlayers.push(playerId);
+    }
+  }
+
   function endGame(room) {
     clearTimeout(room.phaseTimer);
     room.phaseTimer = null;
     room.phase = PHASES.GAME_OVER;
     room.phaseDeadline = null;
+    room.phaseDuration = null;
     broadcastRoomUpdate(room);
   }
 
@@ -130,7 +157,9 @@ module.exports = function registerSocketHandlers(io) {
     room.roundScores = {};
     room.currentQuestion = null;
     room.correctAnswer = null;
+    room.phaseDuration = null;
     room.phaseDeadline = null;
+    room.regenPlayers = [];
     for (const p of room.players) p.submitted = false;
     broadcastRoomUpdate(room);
 
@@ -146,12 +175,14 @@ module.exports = function registerSocketHandlers(io) {
     room.currentQuestion = { question: q.question, unit: q.unit, hint: q.hint };
     room.correctAnswer = q.answer;
     room.phase = PHASES.QUESTION;
-    room.phaseDeadline = Date.now() + QUESTION_DURATION_MS;
+    const qMs = (room.settings?.questionTime ?? 60) * 1000;
+    room.phaseDuration = qMs;
+    room.phaseDeadline = Date.now() + qMs;
     broadcastRoomUpdate(room);
 
     room.phaseTimer = setTimeout(() => {
       if (getRoom(room.code)?.phase === PHASES.QUESTION) revealAnswers(room);
-    }, QUESTION_DURATION_MS);
+    }, qMs);
   }
 
   function revealAnswers(room) {
@@ -165,14 +196,14 @@ module.exports = function registerSocketHandlers(io) {
       const guess = room.answers[p.id];
       const pts = guess !== null ? calculateScore(guess, room.correctAnswer) : 0;
       room.roundScores[p.id] = pts;
-      p.score += pts;
+      addPoints(room, p.id, pts);
     }
     room.phase = PHASES.REVEAL;
+    room.phaseDuration = REVEAL_DURATION_MS;
     room.phaseDeadline = Date.now() + REVEAL_DURATION_MS;
     broadcastRoomUpdate(room);
     room.phaseTimer = setTimeout(() => {
-      if (!getRoom(room.code)) return;
-      advanceAfterReveal(room);
+      if (getRoom(room.code)?.phase === PHASES.REVEAL) advanceAfterReveal(room);
     }, REVEAL_DURATION_MS);
   }
 
@@ -202,6 +233,7 @@ module.exports = function registerSocketHandlers(io) {
     room.roundScores = {};
     room.bombExploded = false;
     room.zappedPlayers = [];
+    room.regenPlayers = [];
 
     const active = activePlayers(room);
     if (active.length <= 1 || room.roundNumber > room.totalRounds) {
@@ -214,7 +246,9 @@ module.exports = function registerSocketHandlers(io) {
     room.currentQuestion = { question: q.question, unit: q.unit, hint: q.hint };
     room.correctAnswer = q.answer;
     room.phase = PHASES.BOMB_QUESTION;
-    room.phaseDeadline = Date.now() + BOMB_DURATION_MS;
+    const bombMs = (room.settings?.bombTime ?? 15) * 1000;
+    room.phaseDuration = bombMs;
+    room.phaseDeadline = Date.now() + bombMs;
 
     for (const p of room.players) {
       p.submitted = room.eliminated.includes(p.id);
@@ -223,7 +257,7 @@ module.exports = function registerSocketHandlers(io) {
 
     room.phaseTimer = setTimeout(() => {
       if (getRoom(room.code)?.phase === PHASES.BOMB_QUESTION) revealBombAnswer(room);
-    }, BOMB_DURATION_MS);
+    }, bombMs);
   }
 
   function revealBombAnswer(room) {
@@ -238,25 +272,25 @@ module.exports = function registerSocketHandlers(io) {
       const guess = room.answers[holder];
       const pts = guess !== null ? calculateScore(guess, room.correctAnswer) : 0;
       room.roundScores[holder] = pts;
-      const p = room.players.find(p => p.id === holder);
-      if (p) p.score += pts;
+      addPoints(room, holder, pts);
     }
 
-    // Decrement fuse; explode at 0
     room.bombFuse -= 1;
     if (room.bombFuse <= 0) {
       room.bombExploded = true;
       if (holder) loseLife(room, holder);
-      room.bombFuse = 3 + Math.floor(Math.random() * 4); // reset 3-6
+      const fuseMin = room.settings?.bombFuseMin ?? 3;
+      const fuseMax = room.settings?.bombFuseMax ?? 6;
+      room.bombFuse = fuseMin + Math.floor(Math.random() * (fuseMax - fuseMin + 1));
     }
 
     room.phase = PHASES.BOMB_REVEAL;
+    room.phaseDuration = BOMB_REVEAL_MS;
     room.phaseDeadline = Date.now() + BOMB_REVEAL_MS;
     broadcastRoomUpdate(room);
 
     room.phaseTimer = setTimeout(() => {
-      if (!getRoom(room.code)) return;
-      advanceBombAfterReveal(room);
+      if (getRoom(room.code)?.phase === PHASES.BOMB_REVEAL) advanceBombAfterReveal(room);
     }, BOMB_REVEAL_MS);
   }
 
@@ -278,6 +312,7 @@ module.exports = function registerSocketHandlers(io) {
     room.answers = {};
     room.roundScores = {};
     room.zappedPlayers = [];
+    room.regenPlayers = [];
 
     const active = activePlayers(room);
     if (active.length <= 1 || room.roundNumber > room.totalRounds) {
@@ -289,7 +324,9 @@ module.exports = function registerSocketHandlers(io) {
     room.currentQuestion = { question: q.question, unit: q.unit, hint: q.hint };
     room.correctAnswer = q.answer;
     room.phase = PHASES.REACT_QUESTION;
-    room.phaseDeadline = Date.now() + REACT_DURATION_MS;
+    const reactMs = (room.settings?.reactionTime ?? 20) * 1000;
+    room.phaseDuration = reactMs;
+    room.phaseDeadline = Date.now() + reactMs;
 
     for (const p of room.players) {
       p.submitted = room.eliminated.includes(p.id);
@@ -298,7 +335,7 @@ module.exports = function registerSocketHandlers(io) {
 
     room.phaseTimer = setTimeout(() => {
       if (getRoom(room.code)?.phase === PHASES.REACT_QUESTION) revealReactionAnswers(room);
-    }, REACT_DURATION_MS);
+    }, reactMs);
   }
 
   function revealReactionAnswers(room) {
@@ -315,10 +352,10 @@ module.exports = function registerSocketHandlers(io) {
       const guess = room.answers[p.id];
       const pts = guess !== null ? calculateScore(guess, room.correctAnswer) : 0;
       room.roundScores[p.id] = pts;
-      p.score += pts;
+      addPoints(room, p.id, pts);
     }
 
-    // Zap lowest scorer(s), but not if everyone tied
+    // Zap lowest scorer(s), skip if everyone tied
     const answered = active.filter(p => room.answers[p.id] !== null);
     if (answered.length > 1) {
       const lowestScore = Math.min(...answered.map(p => room.roundScores[p.id]));
@@ -331,12 +368,12 @@ module.exports = function registerSocketHandlers(io) {
     }
 
     room.phase = PHASES.REACT_REVEAL;
+    room.phaseDuration = REACT_REVEAL_MS;
     room.phaseDeadline = Date.now() + REACT_REVEAL_MS;
     broadcastRoomUpdate(room);
 
     room.phaseTimer = setTimeout(() => {
-      if (!getRoom(room.code)) return;
-      advanceReactionAfterReveal(room);
+      if (getRoom(room.code)?.phase === PHASES.REACT_REVEAL) advanceReactionAfterReveal(room);
     }, REACT_REVEAL_MS);
   }
 
@@ -367,6 +404,7 @@ module.exports = function registerSocketHandlers(io) {
     room.roundScores = {};
     room.chainHLChoices = {};
     room.zappedPlayers = [];
+    room.regenPlayers = [];
 
     const active = activePlayers(room);
     if (active.length <= 1 || room.roundNumber > room.totalRounds) {
@@ -380,7 +418,9 @@ module.exports = function registerSocketHandlers(io) {
     room.currentQuestion = { question: q.question, unit: q.unit, hint: q.hint };
     room.correctAnswer = q.answer;
     room.phase = PHASES.CHAIN_QUESTION;
-    room.phaseDeadline = Date.now() + CHAIN_DURATION_MS;
+    const chainMs = (room.settings?.chainTime ?? 15) * 1000;
+    room.phaseDuration = chainMs;
+    room.phaseDeadline = Date.now() + chainMs;
 
     // On round 1, non-holders have nothing to predict — pre-mark them submitted
     const isRound1 = room.chainPreviousAnswer === null;
@@ -397,7 +437,7 @@ module.exports = function registerSocketHandlers(io) {
 
     room.phaseTimer = setTimeout(() => {
       if (getRoom(room.code)?.phase === PHASES.CHAIN_QUESTION) revealChainAnswer(room);
-    }, CHAIN_DURATION_MS);
+    }, chainMs);
   }
 
   function revealChainAnswer(room) {
@@ -407,31 +447,27 @@ module.exports = function registerSocketHandlers(io) {
     const active = activePlayers(room);
     const holder = room.chainHolder;
 
-    // Fill null for holder if no answer
     if (holder && !(holder in room.answers)) room.answers[holder] = null;
 
-    // Score holder
     room.roundScores = {};
     if (holder) {
       const guess = room.answers[holder];
       const pts = guess !== null ? calculateScore(guess, room.correctAnswer) : 0;
       room.roundScores[holder] = pts;
-      const holderPlayer = room.players.find(p => p.id === holder);
-      if (holderPlayer) holderPlayer.score += pts;
+      addPoints(room, holder, pts);
     }
 
-    // H/L mechanic (only if previous answer exists)
     if (room.chainPreviousAnswer !== null) {
       const isHigher = room.correctAnswer > room.chainPreviousAnswer;
+      const hlBonus = room.settings?.chainHLBonus ?? 30;
 
       for (const p of active) {
         const hl = room.chainHLChoices[p.id];
         if (!hl) continue;
         const correct = (hl === "H" && isHigher) || (hl === "L" && !isHigher);
         if (correct) {
-          const bonus = 30;
-          room.roundScores[p.id] = (room.roundScores[p.id] || 0) + bonus;
-          p.score += bonus;
+          room.roundScores[p.id] = (room.roundScores[p.id] || 0) + hlBonus;
+          addPoints(room, p.id, hlBonus);
         } else {
           room.zappedPlayers.push(p.id);
           loseLife(room, p.id);
@@ -439,17 +475,16 @@ module.exports = function registerSocketHandlers(io) {
       }
     }
 
-    // Keep the old reference for the reveal screen, then advance
     room.chainRevealPrevAnswer = room.chainPreviousAnswer;
     room.chainPreviousAnswer = room.correctAnswer;
 
     room.phase = PHASES.CHAIN_REVEAL;
+    room.phaseDuration = CHAIN_REVEAL_MS;
     room.phaseDeadline = Date.now() + CHAIN_REVEAL_MS;
     broadcastRoomUpdate(room);
 
     room.phaseTimer = setTimeout(() => {
-      if (!getRoom(room.code)) return;
-      advanceChainAfterReveal(room);
+      if (getRoom(room.code)?.phase === PHASES.CHAIN_REVEAL) advanceChainAfterReveal(room);
     }, CHAIN_REVEAL_MS);
   }
 
@@ -500,7 +535,7 @@ module.exports = function registerSocketHandlers(io) {
       const room = getRoom(code);
       if (!room) return fail("Room not found — check the code.");
       if (room.phase !== PHASES.LOBBY) return fail("That game has already started.");
-      if (room.players.length >= 20) return fail("Room is full.");
+      if (room.players.length >= (room.settings?.maxPlayers ?? 20)) return fail("Room is full.");
       if (room.players.find((p) => p.name.toLowerCase() === name.toLowerCase())) {
         return fail("That name is already taken.");
       }
@@ -534,6 +569,27 @@ module.exports = function registerSocketHandlers(io) {
       broadcastRoomUpdate(room);
     });
 
+    socket.on("set_settings", ({ settings } = {}) => {
+      const room = getMyRoom();
+      if (!room || socket.id !== room.hostId || room.phase !== PHASES.LOBBY) return;
+      if (typeof settings !== "object" || settings === null) return;
+
+      const s = room.settings;
+      if (Number.isInteger(settings.startLives))       s.startLives      = Math.min(5, Math.max(1, settings.startLives));
+      if (typeof settings.regenThreshold === "number") s.regenThreshold  = Math.min(500, Math.max(0, Math.round(settings.regenThreshold)));
+      if (typeof settings.questionTime === "number")   s.questionTime    = Math.min(120, Math.max(15, Math.round(settings.questionTime)));
+      if (typeof settings.bombTime === "number")       s.bombTime        = Math.min(30, Math.max(5, Math.round(settings.bombTime)));
+      if (typeof settings.bombFuseMin === "number")    s.bombFuseMin     = Math.min(8, Math.max(1, Math.round(settings.bombFuseMin)));
+      if (typeof settings.bombFuseMax === "number")    s.bombFuseMax     = Math.min(10, Math.max(2, Math.round(settings.bombFuseMax)));
+      if (s.bombFuseMax < s.bombFuseMin)               s.bombFuseMax     = s.bombFuseMin;
+      if (typeof settings.reactionTime === "number")   s.reactionTime    = Math.min(60, Math.max(10, Math.round(settings.reactionTime)));
+      if (typeof settings.chainTime === "number")      s.chainTime       = Math.min(30, Math.max(5, Math.round(settings.chainTime)));
+      if (typeof settings.chainHLBonus === "number")   s.chainHLBonus    = Math.min(100, Math.max(10, Math.round(settings.chainHLBonus)));
+      if (Number.isInteger(settings.maxPlayers))       s.maxPlayers      = Math.min(20, Math.max(2, settings.maxPlayers));
+
+      broadcastRoomUpdate(room);
+    });
+
     socket.on("start_game", () => {
       const room = getMyRoom();
       if (!room || socket.id !== room.hostId || room.phase !== PHASES.LOBBY) return;
@@ -545,7 +601,9 @@ module.exports = function registerSocketHandlers(io) {
 
       if (room.gameMode === "bomb") {
         room.bombHolder = null;
-        room.bombFuse = 3 + Math.floor(Math.random() * 4); // 3-6, hidden from clients
+        const fuseMin = room.settings?.bombFuseMin ?? 3;
+        const fuseMax = room.settings?.bombFuseMax ?? 6;
+        room.bombFuse = fuseMin + Math.floor(Math.random() * (fuseMax - fuseMin + 1));
         startBombRound(room);
       } else if (room.gameMode === "reaction") {
         startReactionRound(room);
@@ -614,25 +672,29 @@ module.exports = function registerSocketHandlers(io) {
     socket.on("next_round", () => {
       const room = getMyRoom();
       if (!room || socket.id !== room.hostId) return;
-      if (room.phase === PHASES.REVEAL)        advanceAfterReveal(room);
-      else if (room.phase === PHASES.BOMB_REVEAL)   advanceBombAfterReveal(room);
-      else if (room.phase === PHASES.REACT_REVEAL)  advanceReactionAfterReveal(room);
-      else if (room.phase === PHASES.CHAIN_REVEAL)  advanceChainAfterReveal(room);
+      if (room.phase === PHASES.REVEAL)       advanceAfterReveal(room);
+      else if (room.phase === PHASES.BOMB_REVEAL)  advanceBombAfterReveal(room);
+      else if (room.phase === PHASES.REACT_REVEAL) advanceReactionAfterReveal(room);
+      else if (room.phase === PHASES.CHAIN_REVEAL) advanceChainAfterReveal(room);
     });
 
     socket.on("play_again", () => {
       const room = getMyRoom();
       if (!room || socket.id !== room.hostId || room.phase !== PHASES.GAME_OVER) return;
       clearTimeout(room.phaseTimer);
+      // Reset game state; keep settings, gameMode, totalRounds, isPublic
       room.phase = PHASES.LOBBY;
       room.roundNumber = 0;
       room.answers = {};
       room.roundScores = {};
       room.currentQuestion = null;
       room.correctAnswer = null;
+      room.phaseDuration = null;
       room.phaseDeadline = null;
       room.lives = {};
       room.eliminated = [];
+      room.regenProgress = {};
+      room.regenPlayers = [];
       room.bombHolder = null;
       room.bombFuse = 0;
       room.bombExploded = false;
@@ -669,14 +731,25 @@ module.exports = function registerSocketHandlers(io) {
 
       broadcastRoomUpdate(room);
 
-      // Advance if all remaining active players already submitted
+      // If only 1 active player remains in an in-progress game: end it
       const active = activePlayers(room);
-      if (active.length > 0 && active.every(p => p.submitted)) {
-        if (room.phase === PHASES.REACT_QUESTION) revealReactionAnswers(room);
-        else if (room.phase === PHASES.CHAIN_QUESTION) revealChainAnswer(room);
-        else if (room.phase === PHASES.BOMB_QUESTION && room.bombHolder && room.bombHolder === socket.id) {
-          revealBombAnswer(room);
-        }
+      if (active.length <= 1 && room.phase !== PHASES.LOBBY && room.phase !== PHASES.GAME_OVER) {
+        endGame(room);
+        return;
+      }
+
+      // Advance game based on who disconnected and current phase
+      if (room.phase === PHASES.BOMB_QUESTION && room.bombHolder === socket.id) {
+        // Bomb holder disconnected — reveal immediately (don't wait for timer)
+        revealBombAnswer(room);
+      } else if (room.phase === PHASES.CHAIN_QUESTION && room.chainHolder === socket.id) {
+        // Chain holder disconnected — reveal immediately
+        revealChainAnswer(room);
+      } else if (active.length > 0 && active.every(p => p.submitted)) {
+        // All remaining active players already submitted
+        if (room.phase === PHASES.QUESTION)        revealAnswers(room);
+        else if (room.phase === PHASES.REACT_QUESTION)  revealReactionAnswers(room);
+        else if (room.phase === PHASES.CHAIN_QUESTION)  revealChainAnswer(room);
       }
     });
   });

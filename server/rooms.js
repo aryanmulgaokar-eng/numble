@@ -29,9 +29,26 @@ function createRoom(hostSocketId, hostName) {
     region: null,
     // Game mode
     gameMode: "standard",
+    // Customizable settings (host can change in lobby)
+    settings: {
+      startLives: 3,
+      regenThreshold: 150,  // 0 = disabled; pts to earn 1 life back
+      questionTime: 60,     // seconds
+      bombTime: 15,
+      bombFuseMin: 3,
+      bombFuseMax: 6,
+      reactionTime: 20,
+      chainTime: 15,
+      chainHLBonus: 30,
+      maxPlayers: 20,
+    },
+    // Phase timing (sent to clients for timer bars)
+    phaseDuration: null,
     // Lives-based modes (bomb, reaction, chain)
     lives: {},
     eliminated: [],
+    regenProgress: {},  // cumulative pts toward next life regen
+    regenPlayers: [],   // players who regenned this round (for UI)
     // Bomb mode
     bombHolder: null,
     bombFuse: 0,

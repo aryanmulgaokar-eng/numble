@@ -382,8 +382,16 @@ module.exports = function registerSocketHandlers(io) {
     room.phase = PHASES.CHAIN_QUESTION;
     room.phaseDeadline = Date.now() + CHAIN_DURATION_MS;
 
+    // On round 1, non-holders have nothing to predict — pre-mark them submitted
+    const isRound1 = room.chainPreviousAnswer === null;
     for (const p of room.players) {
-      p.submitted = room.eliminated.includes(p.id);
+      if (room.eliminated.includes(p.id)) {
+        p.submitted = true;
+      } else if (isRound1 && p.id !== room.chainHolder) {
+        p.submitted = true;
+      } else {
+        p.submitted = false;
+      }
     }
     broadcastRoomUpdate(room);
 

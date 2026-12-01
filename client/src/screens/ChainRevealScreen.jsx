@@ -62,11 +62,13 @@ export default function ChainRevealScreen() {
             {formatNum(answer)}{unit ? ` ${unit}` : ""}
           </span>
         </div>
-        {prevAnswer !== null && prevAnswer !== undefined && prevAnswer !== answer && (
+        {prevAnswer !== null && prevAnswer !== undefined && (
           <div className="chain-direction">
             {answer > prevAnswer
               ? <span className="direction-higher">⬆️ Higher than last ({formatNum(prevAnswer)})</span>
-              : <span className="direction-lower">⬇️ Lower than last ({formatNum(prevAnswer)})</span>
+              : answer < prevAnswer
+              ? <span className="direction-lower">⬇️ Lower than last ({formatNum(prevAnswer)})</span>
+              : <span className="direction-equal">➡️ Same as last ({formatNum(prevAnswer)}) — Lower wins</span>
             }
           </div>
         )}

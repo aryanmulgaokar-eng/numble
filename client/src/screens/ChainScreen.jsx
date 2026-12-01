@@ -74,7 +74,8 @@ export default function ChainScreen() {
 
   function handleHolderSubmit(e) {
     e.preventDefault();
-    if (!isChainHolder || !hlChoice) return;
+    if (!isChainHolder) return;
+    if (hasPrevious && !hlChoice) return;
     const num = Number(draft.replace(/,/g, ""));
     if (!isFinite(num) || num < 0 || draft.trim() === "") return;
     submitChainAnswer(num, hlChoice);
@@ -205,7 +206,10 @@ export default function ChainScreen() {
           )}
 
           {!isChainHolder && !hasPrevious && (
-            <p className="watching-hint">⏳ Waiting for {chainHolderPlayer?.name} to answer…</p>
+            <div className="watching-state">
+              <p className="watching-hint">⏳ Waiting for {chainHolderPlayer?.name} to answer…</p>
+              <p className="watching-sub">First round — no prediction yet. Predictions start next round!</p>
+            </div>
           )}
         </>
       )}

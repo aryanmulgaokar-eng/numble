@@ -3155,6 +3155,8 @@ input, textarea, select {
 }
 .direction-higher { color: var(--success); }
 .direction-lower  { color: #f87171; }
+.direction-equal  { color: var(--warn); }
+.watching-sub { font-size: 0.8rem; color: var(--text2); margin-top: 4px; text-align: center; }
 .holder-tag { font-size: 0.8em; }
 .hl-result-tag {
   font-size: 0.8rem;

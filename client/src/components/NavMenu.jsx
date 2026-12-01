@@ -1,0 +1,76 @@
+import { getStats, getLevel, getAverageScore } from "../gameData";
+
+const MERCH_URL = "https://numble.myshopify.com";
+
+const NAV_TILES = [
+  { id: "daily",    icon: "↓",  label: "DAILY DIVE",    primary: true },
+  { id: "practice", icon: "∞",  label: "UNLIMITED" },
+  { id: "multi",    icon: "🎮", label: "MULTIPLAYER" },
+  { id: "archive",  icon: "↺",  label: "ARCHIVE" },
+  { id: "packs",    icon: "⊞",  label: "THEMED PACKS",  disabled: true },
+  { id: "profile",  icon: "👤", label: "MY NUMBLE" },
+];
+
+export default function NavMenu({ currentMode, onNavigate, onClose }) {
+  const stats = getStats();
+  const lv = stats ? getLevel(stats.totalScore ?? 0) : null;
+
+  function go(id) {
+    onNavigate(id);
+    onClose();
+  }
+
+  return (
+    <div className="nav-overlay" onClick={onClose}>
+      <div className="nav-panel" onClick={e => e.stopPropagation()}>
+
+        {/* Header */}
+        <div className="nav-panel-header">
+          <div className="nav-panel-logo">🎯 NUMBLE</div>
+          <button type="button" className="nav-close-btn" onClick={onClose}>✕</button>
+        </div>
+
+        {/* Player blurb */}
+        {stats && lv && (
+          <div className="nav-player-row">
+            <span className="nav-player-icon">{lv.icon}</span>
+            <div>
+              <div className="nav-player-level" style={{ color: lv.color }}>{lv.name}</div>
+              <div className="nav-player-stats">
+                🔥 {stats.currentStreak} streak · {stats.gamesPlayed} played · avg {getAverageScore()}
+              </div>
+            </div>
+          </div>
+        )}
+
+        {/* Tile grid */}
+        <div className="nav-section-label">DIVE IN</div>
+        <div className="nav-tile-grid">
+          {NAV_TILES.map(tile => (
+            <button
+              key={tile.id}
+              type="button"
+              className={`nav-tile${currentMode === tile.id ? " active" : ""}${tile.disabled ? " nav-tile-disabled" : ""}`}
+              disabled={tile.disabled}
+              onClick={() => !tile.disabled && go(tile.id)}
+            >
+              <span className="nav-tile-icon">{tile.icon}</span>
+              <span className="nav-tile-label">{tile.label}</span>
+              {tile.disabled && <span className="nav-tile-soon">SOON</span>}
+            </button>
+          ))}
+        </div>
+
+        {/* Merch */}
+        <a href={MERCH_URL} target="_blank" rel="noopener noreferrer" className="nav-merch-row">
+          <span className="nav-merch-icon">🎽</span>
+          <div>
+            <div className="nav-merch-title">MERCH</div>
+            <div className="nav-merch-sub">Tees, sweats &amp; caps</div>
+          </div>
+          <span className="nav-merch-arrow">↗</span>
+        </a>
+      </div>
+    </div>
+  );
+}

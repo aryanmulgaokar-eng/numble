@@ -4,28 +4,20 @@ import HomeScreen from "./screens/HomeScreen";
 import DailyScreen from "./screens/DailyScreen";
 import ArchiveScreen from "./screens/ArchiveScreen";
 import PracticeScreen from "./screens/PracticeScreen";
+import ProfileScreen from "./screens/ProfileScreen";
 import LobbyScreen from "./screens/LobbyScreen";
 import QuestionScreen from "./screens/QuestionScreen";
 import RevealScreen from "./screens/RevealScreen";
 import FinalScreen from "./screens/FinalScreen";
-import { isSoundOn, setSoundOn } from "./sounds";
+import NavMenu from "./components/NavMenu";
 
-// ── Feature flag: flip to true when launching Pro tier ───────────────────────
+// ── Feature flag: flip to true when launching Pro tier ($4.99/mo) ────────────
 const PRO_ENABLED = false;
-
-function SoundToggle() {
-  const [on, setOn] = useState(isSoundOn);
-  function toggle() { const next = !on; setSoundOn(next); setOn(next); }
-  return (
-    <button type="button" className="sound-toggle" onClick={toggle} title={on ? "Mute" : "Unmute"}>
-      {on ? "🔊" : "🔇"}
-    </button>
-  );
-}
 
 function GameRouter() {
   const { room } = useGame();
   const [mode, setMode] = useState("daily");
+  const [menuOpen, setMenuOpen] = useState(false);
 
   if (room) {
     switch (room.phase) {
@@ -38,18 +30,36 @@ function GameRouter() {
     }
   }
 
-  if (mode === "multi")    return <HomeScreen onBack={() => setMode("daily")} />;
-  if (mode === "archive")  return <ArchiveScreen onBack={() => setMode("daily")} />;
-  if (mode === "practice") return <PracticeScreen onBack={() => setMode("daily")} />;
+  function navigate(id) {
+    if (id === "daily")    setMode("daily");
+    if (id === "multi")    setMode("multi");
+    if (id === "practice") setMode("practice");
+    if (id === "archive")  setMode(PRO_ENABLED ? "archive" : "daily");
+    if (id === "profile")  setMode("profile");
+  }
 
   return (
     <>
-      <SoundToggle />
-      <DailyScreen
-        onMulti={() => setMode("multi")}
-        onPractice={() => setMode("practice")}
-        onArchive={PRO_ENABLED ? () => setMode("archive") : undefined}
-      />
+      {menuOpen && (
+        <NavMenu
+          currentMode={mode}
+          onNavigate={navigate}
+          onClose={() => setMenuOpen(false)}
+        />
+      )}
+
+      {mode === "multi"    && <HomeScreen onBack={() => setMode("daily")} />}
+      {mode === "archive"  && <ArchiveScreen onBack={() => setMode("daily")} />}
+      {mode === "practice" && <PracticeScreen onBack={() => setMode("daily")} />}
+      {mode === "profile"  && <ProfileScreen onBack={() => setMode("daily")} />}
+      {(mode === "daily" || !["multi","archive","practice","profile"].includes(mode)) && (
+        <DailyScreen
+          onMulti={() => setMode("multi")}
+          onPractice={() => setMode("practice")}
+          onArchive={PRO_ENABLED ? () => setMode("archive") : undefined}
+          onMenuOpen={() => setMenuOpen(true)}
+        />
+      )}
     </>
   );
 }

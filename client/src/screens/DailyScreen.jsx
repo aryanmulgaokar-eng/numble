@@ -3,13 +3,14 @@ import ConfettiCanvas from "../components/ConfettiCanvas";
 import {
   getStats, getHistory, getAverageScore,
   recordDailyResult, buildShareText,
-  getLevel, getLevelProgress,
+  getLevel, getLevelProgress, getCreature,
 } from "../gameData";
+import { isSoundOn, setSoundOn } from "../sounds";
 import {
   playTick, playSuccess, playMiss, playVictory, playAchievement, playUrgent,
 } from "../sounds";
 
-const QUESTION_TIME = 25;
+const QUESTION_TIME = 15;
 const MAX_SCORE = 700;
 const MERCH_URL = "https://numble.myshopify.com";
 
@@ -274,18 +275,27 @@ function DiveLog({ breakdown }) {
 
 // ── TopNav ────────────────────────────────────────────────────────────────────
 
-function TopNav({ onMulti, onArchive, onPractice }) {
+function SoundToggle() {
+  const [on, setOn] = useState(isSoundOn);
+  function toggle() { const next = !on; setSoundOn(next); setOn(next); }
+  return (
+    <button type="button" className="nav-icon-btn" onClick={toggle} title={on ? "Mute" : "Unmute"}>
+      {on ? "🔊" : "🔇"}
+    </button>
+  );
+}
+
+function TopNav({ onMulti, onArchive, onPractice, onMenuOpen }) {
   return (
     <div className="daily-top-nav">
-      <div className="daily-nav-logo">🎯 <span>Numble</span></div>
+      <button type="button" className="hamburger-btn" onClick={onMenuOpen}>☰</button>
+      <div className="daily-nav-logo">🎯 <span>NUMBLE</span></div>
       <div className="daily-nav-actions">
+        <SoundToggle />
         {onPractice && (
-          <button type="button" className="daily-nav-pro" onClick={onPractice}>∞ Unlimited</button>
+          <button type="button" className="daily-nav-pro" onClick={onPractice}>∞</button>
         )}
-        {onArchive && (
-          <button type="button" className="daily-nav-pro" onClick={onArchive}>📅 Archive</button>
-        )}
-        <button type="button" className="daily-nav-multi" onClick={onMulti}>🎮 Multi</button>
+        <button type="button" className="daily-nav-multi" onClick={onMulti}>🎮</button>
       </div>
     </div>
   );
@@ -293,7 +303,7 @@ function TopNav({ onMulti, onArchive, onPractice }) {
 
 // ── Results view ──────────────────────────────────────────────────────────────
 
-function ResultsView({ results, distribution, stats, newAchievements, leaderboard, onMulti, onArchive, onPractice }) {
+function ResultsView({ results, distribution, stats, newAchievements, leaderboard, onMulti, onArchive, onPractice, onMenuOpen }) {
   const { totalScore, breakdown } = results;
   const tier = getTier(totalScore);
   const pct = Math.round((totalScore / MAX_SCORE) * 100);
@@ -348,7 +358,7 @@ function ResultsView({ results, distribution, stats, newAchievements, leaderboar
 
   return (
     <div className="screen daily-results-screen">
-      <TopNav onMulti={onMulti} onArchive={onArchive} onPractice={onPractice} />
+      <TopNav onMulti={onMulti} onArchive={onArchive} onPractice={onPractice} onMenuOpen={onMenuOpen} />
 
       {/* Streak + achievements */}
       {stats?.currentStreak >= 2 && (
@@ -590,7 +600,7 @@ function ResultsView({ results, distribution, stats, newAchievements, leaderboar
 
 // ── Main daily screen ─────────────────────────────────────────────────────────
 
-export default function DailyScreen({ onMulti, onArchive, onPractice }) {
+export default function DailyScreen({ onMulti, onArchive, onPractice, onMenuOpen }) {
   const [phase, setPhase] = useState("loading");
   const [questions, setQuestions] = useState(null);
   const [qIdx, setQIdx] = useState(0);
@@ -731,35 +741,81 @@ export default function DailyScreen({ onMulti, onArchive, onPractice }) {
   }
 
   if (phase === "intro") {
+    const introStats = getStats();
+    const creature = getCreature(introStats.currentStreak ?? 0);
     return (
-      <div className="screen daily-intro-screen">
-        <TopNav onMulti={onMulti} onArchive={onArchive} onPractice={onPractice} />
-        <div className="daily-intro-hero">
-          <div className="home-logo">🗓️</div>
-          <h1 className="home-title">Daily Challenge</h1>
-          <p className="home-sub">{todayStr()} · Dive #{getDiveNumber()}</p>
+      <div className="daily-intro-screen">
+        {/* Sky section */}
+        <div className="intro-sky">
+          <div className="intro-nav">
+            <button type="button" className="hamburger-btn" onClick={onMenuOpen}>☰</button>
+            <div className="intro-nav-controls">
+              <SoundToggle />
+            </div>
+          </div>
+          <div className="intro-title-block">
+            <div className="intro-logo-row">🎯</div>
+            <h1 className="intro-title">NUMBLE</h1>
+            <div className="intro-tagline">THE DAILY DIVE</div>
+            <p className="intro-rules-text">7 prompts · 15 seconds each · closer answers dive deeper</p>
+          </div>
+          <details className="how-to-play-details">
+            <summary>▶ HOW TO PLAY</summary>
+            <p>A number question appears. You have 15 seconds to guess. The closer you are, the more points you earn — up to 100 per question. After all 7, see how you stacked up versus everyone else today.</p>
+          </details>
         </div>
-        <div className="daily-rules card">
-          <div className="daily-rule"><span className="rule-icon">7️⃣</span> 7 questions, all with number answers</div>
-          <div className="daily-rule"><span className="rule-icon">⏱️</span> 25 seconds per question</div>
-          <div className="daily-rule"><span className="rule-icon">🎯</span> Closer = more points (100 max per question)</div>
-          <div className="daily-rule"><span className="rule-icon">📊</span> See how you rank after all 7</div>
-        </div>
-        <div className="card">
-          <label className="field-label">
-            Your name (for the leaderboard)
+
+        {/* Horizon */}
+        <div className="intro-horizon" />
+
+        {/* Ocean section */}
+        <div className="intro-ocean">
+          {/* Multiplayer promo */}
+          <div className="intro-multi-card" onClick={onMulti}>
+            <div className="intro-multi-info">
+              <div className="intro-multi-badge">BETA · LIVE NOW</div>
+              <div className="intro-multi-title">🎮 MULTIPLAYER</div>
+              <div className="intro-multi-sub">Race friends in real-time</div>
+            </div>
+            <div className="intro-multi-cta">PLAY →</div>
+          </div>
+
+          {/* Name input */}
+          <div className="intro-name-row">
             <input
+              className="intro-name-input"
               value={playerName}
               onChange={(e) => { setPlayerName(e.target.value); try { localStorage.setItem("numble_name", e.target.value); } catch {} }}
               maxLength={20}
-              placeholder="e.g. Jamie (optional)"
+              placeholder="Your name (leaderboard)"
             />
-          </label>
+          </div>
+
+          {error && <div className="error-banner">{error}</div>}
+
+          {/* Main CTA */}
+          <button type="button" className="btn-begin-descent" onClick={startGame}>
+            ▼ &nbsp;BEGIN DESCENT&nbsp; ▼
+          </button>
+
+          {/* Bottom strip */}
+          <div className="intro-bottom-strip">
+            <div className="intro-dive-info">
+              DIVE #{getDiveNumber()} · {creature.emoji} {introStats.currentStreak > 0 ? `STREAK ${introStats.currentStreak}` : "START STREAK"}
+            </div>
+            <div className="intro-bottom-tabs">
+              {onArchive ? (
+                <button type="button" className="intro-tab-btn" onClick={onArchive}>ARCHIVE ↺</button>
+              ) : (
+                <span className="intro-tab-disabled">ARCHIVE ↺</span>
+              )}
+              <span className="intro-tab-disabled">THEMED PACKS</span>
+              {onPractice && (
+                <button type="button" className="intro-tab-btn" onClick={onPractice}>UNLIMITED ∞</button>
+              )}
+            </div>
+          </div>
         </div>
-        {error && <div className="error-banner">{error}</div>}
-        <button type="button" className="btn-primary btn-large" onClick={startGame}>
-          Start today's dive →
-        </button>
       </div>
     );
   }
@@ -777,6 +833,7 @@ export default function DailyScreen({ onMulti, onArchive, onPractice }) {
           onMulti={onMulti}
           onArchive={onArchive}
           onPractice={onPractice}
+          onMenuOpen={onMenuOpen}
         />
       </>
     );

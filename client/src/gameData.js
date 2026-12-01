@@ -138,6 +138,28 @@ export function getLevelProgress(totalXP) {
   return { cur, next, pct };
 }
 
+// ── Streak creatures ────────────────────────────────────────────────────────
+
+export const CREATURES = [
+  { streak: 0,   emoji: "🦐", name: "THE SHRIMP",       desc: "Everyone starts somewhere." },
+  { streak: 3,   emoji: "🐟", name: "SCHOOLER",         desc: "3-day streak" },
+  { streak: 7,   emoji: "🦑", name: "RARE SQUID",       desc: "7-day streak" },
+  { streak: 14,  emoji: "🐠", name: "REEF FISH",        desc: "14-day streak" },
+  { streak: 21,  emoji: "🦈", name: "SHARKIE",          desc: "21-day streak" },
+  { streak: 30,  emoji: "🐡", name: "PUFFER",           desc: "30-day streak" },
+  { streak: 45,  emoji: "🪸", name: "CORAL GUARDIAN",   desc: "45-day streak" },
+  { streak: 60,  emoji: "🐙", name: "THE OCTOPUS",      desc: "60-day streak" },
+  { streak: 75,  emoji: "🦀", name: "KRUSTACEAN",       desc: "75-day streak" },
+  { streak: 100, emoji: "🐳", name: "DEEP WHALE",       desc: "100-day streak" },
+  { streak: 365, emoji: "🌟", name: "NUMBLE LEGEND",    desc: "365-day streak" },
+];
+
+export function getCreature(streak) {
+  let c = CREATURES[0];
+  for (const cr of CREATURES) { if (streak >= cr.streak) c = cr; }
+  return c;
+}
+
 // ── Share card ──────────────────────────────────────────────────────────────
 
 export function buildShareText(date, totalScore, breakdown) {

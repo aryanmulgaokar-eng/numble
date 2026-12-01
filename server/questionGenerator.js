@@ -229,4 +229,4 @@ async function getDailyQuestionsForDate(dateStr) {
   return baseSet;
 }
 
-module.exports = { getDailyQuestionsForDate };
+module.exports = { getDailyQuestionsForDate, pickForDate, QUESTION_BANK };

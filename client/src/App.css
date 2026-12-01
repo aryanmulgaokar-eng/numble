@@ -1515,3 +1515,219 @@ ul { list-style: none; }
   .share-buttons { flex-direction: column; }
   .result-card-canvas { max-width: 100%; }
 }
+
+/* ── Pro nav buttons ── */
+.daily-nav-actions {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+.daily-nav-pro {
+  background: linear-gradient(135deg, #6c63ff22, #22d3a022);
+  border: 1px solid #6c63ff55;
+  color: var(--text);
+  border-radius: 8px;
+  padding: 6px 10px;
+  font-size: 0.78rem;
+  font-weight: 600;
+  cursor: pointer;
+  transition: background 0.15s, border-color 0.15s;
+  white-space: nowrap;
+}
+.daily-nav-pro:hover {
+  background: linear-gradient(135deg, #6c63ff44, #22d3a033);
+  border-color: #6c63ffaa;
+}
+
+/* ── Archive screen ── */
+.archive-screen {
+  padding: 16px;
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+}
+.archive-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+.archive-title {
+  font-family: var(--font-heading);
+  font-size: 1.2rem;
+  font-weight: 700;
+}
+.archive-sub {
+  color: var(--text2);
+  font-size: 0.9rem;
+  text-align: center;
+}
+.back-btn {
+  background: var(--surface);
+  border: 1px solid var(--border);
+  color: var(--text2);
+  border-radius: 8px;
+  padding: 6px 12px;
+  font-size: 0.82rem;
+  cursor: pointer;
+  transition: color 0.15s;
+}
+.back-btn:hover { color: var(--text); }
+.archive-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(76px, 1fr));
+  gap: 8px;
+}
+.archive-tile {
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  padding: 10px 6px;
+  cursor: pointer;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 4px;
+  transition: background 0.15s, border-color 0.15s;
+}
+.archive-tile:hover {
+  background: var(--surface2);
+  border-color: var(--accent);
+}
+.archive-tile.played {
+  border-color: var(--success);
+  background: var(--success-bg);
+}
+.archive-tile-date {
+  font-size: 0.72rem;
+  color: var(--text2);
+  font-weight: 600;
+}
+.archive-tile-score {
+  font-size: 1rem;
+  font-weight: 700;
+  font-family: var(--font-heading);
+  color: var(--success);
+}
+.archive-tile-new {
+  font-size: 0.72rem;
+  color: var(--accent);
+  font-weight: 600;
+}
+.archive-mode-badge {
+  display: inline-block;
+  align-self: center;
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: 20px;
+  padding: 4px 12px;
+  font-size: 0.78rem;
+  color: var(--text2);
+  font-weight: 600;
+  margin-bottom: 4px;
+}
+.archive-results-screen {
+  padding: 16px;
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+  max-width: 540px;
+  margin: 0 auto;
+  width: 100%;
+}
+
+/* ── Practice screen ── */
+.practice-screen {
+  padding: 16px;
+  display: flex;
+  flex-direction: column;
+  gap: 20px;
+  max-width: 540px;
+  margin: 0 auto;
+  width: 100%;
+}
+.practice-tally {
+  font-size: 0.8rem;
+  color: var(--text2);
+  font-weight: 600;
+  white-space: nowrap;
+}
+.practice-dots {
+  display: flex;
+  gap: 6px;
+  flex-wrap: wrap;
+  justify-content: center;
+}
+.practice-dot {
+  width: 12px;
+  height: 12px;
+  border-radius: 50%;
+  opacity: 0.9;
+}
+.practice-question-card {
+  position: relative;
+}
+.practice-label {
+  font-size: 0.75rem;
+  color: var(--accent);
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  margin-bottom: 8px;
+}
+.practice-reveal {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+}
+.practice-reveal-card {
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  padding: 24px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 8px;
+  text-align: center;
+}
+.practice-correct-label {
+  font-size: 0.78rem;
+  color: var(--text2);
+  font-weight: 600;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+}
+.practice-correct-value {
+  font-family: var(--font-heading);
+  font-size: 2rem;
+  font-weight: 700;
+  color: var(--success);
+}
+.practice-your-guess {
+  font-size: 0.88rem;
+  color: var(--text2);
+}
+.practice-pts {
+  font-family: var(--font-heading);
+  font-size: 2.4rem;
+  font-weight: 800;
+  line-height: 1;
+}
+.practice-pts-label {
+  font-size: 1rem;
+  font-weight: 600;
+  opacity: 0.7;
+}
+.practice-pts-bar-track {
+  width: 100%;
+  height: 6px;
+  background: var(--border);
+  border-radius: 3px;
+  overflow: hidden;
+  margin-top: 4px;
+}
+.practice-pts-bar-fill {
+  height: 100%;
+  border-radius: 3px;
+}

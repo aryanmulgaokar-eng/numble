@@ -2,14 +2,16 @@ import { useState } from "react";
 import { GameProvider, useGame } from "./GameContext";
 import HomeScreen from "./screens/HomeScreen";
 import DailyScreen from "./screens/DailyScreen";
+import ArchiveScreen from "./screens/ArchiveScreen";
+import PracticeScreen from "./screens/PracticeScreen";
 import LobbyScreen from "./screens/LobbyScreen";
 import QuestionScreen from "./screens/QuestionScreen";
 import RevealScreen from "./screens/RevealScreen";
 import FinalScreen from "./screens/FinalScreen";
-import { getStats, hasPlayedToday, getLevel, getLevelProgress } from "./gameData";
 import { isSoundOn, setSoundOn } from "./sounds";
 
-const MERCH_URL = "https://numble.myshopify.com";
+// ── Feature flag: flip to true when launching Pro tier ───────────────────────
+const PRO_ENABLED = false;
 
 function SoundToggle() {
   const [on, setOn] = useState(isSoundOn);
@@ -23,7 +25,6 @@ function SoundToggle() {
 
 function GameRouter() {
   const { room } = useGame();
-  // "daily" is the default — the daily challenge IS the homepage
   const [mode, setMode] = useState("daily");
 
   if (room) {
@@ -37,13 +38,18 @@ function GameRouter() {
     }
   }
 
-  // Daily is home — multiplayer is secondary
-  if (mode === "multi") return <HomeScreen onBack={() => setMode("daily")} />;
+  if (mode === "multi")    return <HomeScreen onBack={() => setMode("daily")} />;
+  if (mode === "archive")  return <ArchiveScreen onBack={() => setMode("daily")} />;
+  if (mode === "practice") return <PracticeScreen onBack={() => setMode("daily")} />;
 
   return (
     <>
       <SoundToggle />
-      <DailyScreen onMulti={() => setMode("multi")} />
+      <DailyScreen
+        onMulti={() => setMode("multi")}
+        onArchive={PRO_ENABLED ? () => setMode("archive") : undefined}
+        onPractice={PRO_ENABLED ? () => setMode("practice") : undefined}
+      />
     </>
   );
 }

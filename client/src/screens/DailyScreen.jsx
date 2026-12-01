@@ -218,18 +218,24 @@ function ScoreSparkline({ history }) {
 
 // ── Results view ─────────────────────────────────────────────────────────────
 
-function TopNav({ onMulti }) {
+function TopNav({ onMulti, onArchive, onPractice }) {
   return (
     <div className="daily-top-nav">
       <div className="daily-nav-logo">🎯 <span>Numble</span></div>
-      <button type="button" className="daily-nav-multi" onClick={onMulti}>
-        🎮 Multiplayer
-      </button>
+      <div className="daily-nav-actions">
+        {onPractice && (
+          <button type="button" className="daily-nav-pro" onClick={onPractice}>🏋️ Practice</button>
+        )}
+        {onArchive && (
+          <button type="button" className="daily-nav-pro" onClick={onArchive}>📅 Archive</button>
+        )}
+        <button type="button" className="daily-nav-multi" onClick={onMulti}>🎮 Multi</button>
+      </div>
     </div>
   );
 }
 
-function ResultsView({ results, distribution, stats, newAchievements, leaderboard, onMulti }) {
+function ResultsView({ results, distribution, stats, newAchievements, leaderboard, onMulti, onArchive, onPractice }) {
   const { totalScore, breakdown } = results;
   const pct = Math.round((totalScore / MAX_SCORE) * 100);
   const history = getHistory();
@@ -286,7 +292,7 @@ function ResultsView({ results, distribution, stats, newAchievements, leaderboar
 
   return (
     <div className="screen daily-results-screen">
-      <TopNav onMulti={onMulti} />
+      <TopNav onMulti={onMulti} onArchive={onArchive} onPractice={onPractice} />
 
       {/* Streak banner */}
       {stats?.currentStreak >= 2 && (
@@ -467,7 +473,7 @@ function ResultsView({ results, distribution, stats, newAchievements, leaderboar
 
 // ── Main daily screen ─────────────────────────────────────────────────────────
 
-export default function DailyScreen({ onMulti }) {
+export default function DailyScreen({ onMulti, onArchive, onPractice }) {
   const [phase, setPhase] = useState("loading");
   const [questions, setQuestions] = useState(null);
   const [qIdx, setQIdx] = useState(0);
@@ -617,7 +623,7 @@ export default function DailyScreen({ onMulti }) {
   if (phase === "intro") {
     return (
       <div className="screen daily-intro-screen">
-        <TopNav onMulti={onMulti} />
+        <TopNav onMulti={onMulti} onArchive={onArchive} onPractice={onPractice} />
         <div className="daily-intro-hero">
           <div className="home-logo">🗓️</div>
           <h1 className="home-title">Daily Challenge</h1>
@@ -659,6 +665,8 @@ export default function DailyScreen({ onMulti }) {
           newAchievements={newAchievements}
           leaderboard={leaderboard}
           onMulti={onMulti}
+          onArchive={onArchive}
+          onPractice={onPractice}
         />
       </>
     );

@@ -5,6 +5,7 @@ const { createServer } = require("http");
 const { Server } = require("socket.io");
 const registerSocketHandlers = require("./socketHandlers");
 const { getDailyQuestions, submitDailyAnswers, getDailyLeaderboard } = require("./dailyChallenge");
+const { pickForDate, QUESTION_BANK } = require("./questionGenerator");
 
 const PORT = process.env.PORT || 3002;
 const isProduction = process.env.NODE_ENV === "production";
@@ -50,6 +51,58 @@ app.get("/api/daily/leaderboard", async (_req, res) => {
     console.error("Failed to get leaderboard:", err);
     res.status(500).json({ error: "Failed" });
   }
+});
+
+// ── Pro: Archive endpoints ───────────────────────────────────────────────────
+
+function scoreArchive(rawQ, guesses) {
+  let totalScore = 0;
+  const breakdown = rawQ.map((q, i) => {
+    const guess = typeof guesses[i] === "number" && isFinite(guesses[i]) ? guesses[i] : null;
+    const pctOff = guess !== null && q.answer !== 0 ? Math.abs(guess - q.answer) / Math.abs(q.answer) : 1;
+    const pts = Math.max(0, Math.round(100 * (1 - pctOff)));
+    totalScore += pts;
+    return { question: q.question, unit: q.unit, correct: q.answer, guess, pts };
+  });
+  return { totalScore, breakdown };
+}
+
+app.get("/api/archive/questions", (req, res) => {
+  const { date } = req.query;
+  if (!date || !/^\d{4}-\d{2}-\d{2}$/.test(date)) {
+    return res.status(400).json({ error: "Invalid date" });
+  }
+  const todayStr = new Date().toISOString().slice(0, 10);
+  if (date >= todayStr) {
+    return res.status(400).json({ error: "Only past dates are in the archive" });
+  }
+  const rawQ = pickForDate(date, QUESTION_BANK, 7);
+  const questions = rawQ.map(q => ({ question: q.question, unit: q.unit, hint: q.hint }));
+  res.json({ date, questions });
+});
+
+app.post("/api/archive/submit", (req, res) => {
+  const { date, answers } = req.body ?? {};
+  if (!date || !/^\d{4}-\d{2}-\d{2}$/.test(date)) {
+    return res.status(400).json({ error: "Invalid date" });
+  }
+  if (!Array.isArray(answers) || answers.length !== 7) {
+    return res.status(400).json({ error: "Invalid answers" });
+  }
+  const rawQ = pickForDate(date, QUESTION_BANK, 7);
+  res.json(scoreArchive(rawQ, answers));
+});
+
+// ── Pro: Practice endpoint ───────────────────────────────────────────────────
+
+app.get("/api/practice/question", (req, res) => {
+  // Exclude today's 7 questions so practice doesn't spoil them
+  const todayStr = new Date().toISOString().slice(0, 10);
+  const todaySet = new Set(pickForDate(todayStr, QUESTION_BANK, 7).map(q => q.question));
+  const pool = QUESTION_BANK.filter(q => !todaySet.has(q.question));
+  const q = pool[Math.floor(Math.random() * pool.length)];
+  // Practice sends the answer so the client can reveal it
+  res.json({ question: q.question, answer: q.answer, unit: q.unit, hint: q.hint });
 });
 
 if (isProduction) {

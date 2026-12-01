@@ -16,7 +16,7 @@ function saveName(n) {
   try { localStorage.setItem("numble_name", n); } catch {}
 }
 
-export default function HomeScreen() {
+export default function HomeScreen({ onBack }) {
   const { createRoom, joinRoom, error, clearError } = useGame();
   const [avatar, setAvatarState] = useState(() => getAvatar());
   const [name, setName] = useState(getSavedName);
@@ -50,6 +50,12 @@ export default function HomeScreen() {
         <span className="deco-blob blob-1" />
         <span className="deco-blob blob-2" />
       </div>
+
+      {onBack && (
+        <button type="button" className="back-btn" style={{ alignSelf: "flex-start", margin: "0 0 4px" }} onClick={onBack}>
+          ← Daily Challenge
+        </button>
+      )}
 
       <div className="home-hero">
         <div className="home-logo">🎯</div>

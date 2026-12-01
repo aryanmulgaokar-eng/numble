@@ -1,6 +1,145 @@
-import { useState } from "react";
+import { useState, useEffect, useCallback } from "react";
 import { useGame } from "../GameContext";
 import { getAvatar, setAvatar } from "../gameData";
+
+// -- Region detection (timezone heuristic, client-side) --
+const SA_CITIES = new Set(["Sao_Paulo","Manaus","Recife","Fortaleza","Belem","Maceio","Cuiaba","Porto_Velho","Boa_Vista","Santarem","Buenos_Aires","Cordoba","Mendoza","Bogota","Lima","Caracas","La_Paz","Asuncion","Montevideo","Guayaquil","Paramaribo","Cayenne","Santiago"]);
+function detectRegion() {
+  try {
+    const tz = Intl.DateTimeFormat().resolvedOptions().timeZone || "";
+    if (tz.startsWith("America/")) {
+      const city = tz.slice("America/".length).split("/")[0];
+      return SA_CITIES.has(city) ? "SA" : "NA";
+    }
+    if (tz.startsWith("Europe/") || tz.startsWith("Atlantic/")) return "EU";
+    if (tz.startsWith("Asia/") || tz.startsWith("Indian/")) return "AS";
+    if (tz.startsWith("Australia/") || tz.startsWith("Pacific/")) return "OC";
+    if (tz.startsWith("Africa/")) return "AF";
+  } catch {}
+  return "NA";
+}
+const MY_REGION = detectRegion();
+
+const MODE_FILTERS = [
+  { value: "any",      label: "Any" },
+  { value: "standard", label: "⭐ Standard" },
+  { value: "bomb",     label: "💣 Bomb" },
+  { value: "reaction", label: "⚡ Reaction" },
+  { value: "chain",    label: "🔗 Chain" },
+];
+
+function PublicLobbies({ name, avatar, onJoin }) {
+  const [lobbies, setLobbies] = useState(null);
+  const [modeFilter, setModeFilter] = useState("any");
+  const [refreshing, setRefreshing] = useState(false);
+  const [quickBusy, setQuickBusy] = useState(false);
+  const [quickMsg, setQuickMsg] = useState(null);
+
+  const fetchLobbies = useCallback(() => {
+    setRefreshing(true);
+    const params = new URLSearchParams({ region: MY_REGION });
+    if (modeFilter !== "any") params.set("mode", modeFilter);
+    fetch(`/api/lobbies?${params}`)
+      .then(r => r.json())
+      .then(data => { setLobbies(data); setRefreshing(false); })
+      .catch(() => { setLobbies([]); setRefreshing(false); });
+  }, [modeFilter]);
+
+  useEffect(() => {
+    fetchLobbies();
+    const id = setInterval(fetchLobbies, 5000);
+    return () => clearInterval(id);
+  }, [fetchLobbies]);
+
+  async function quickPlay() {
+    if (!name.trim()) return;
+    setQuickBusy(true);
+    setQuickMsg(null);
+    let joined = false;
+    try {
+      const params = new URLSearchParams({ region: MY_REGION });
+      if (modeFilter !== "any") params.set("mode", modeFilter);
+      const res = await fetch(`/api/lobbies/quickplay?${params}`);
+      const data = await res.json();
+      if (data.code) {
+        joined = true;
+        onJoin(data.code);
+      } else {
+        setQuickMsg("No open lobbies right now — try a different filter or create your own.");
+      }
+    } catch {
+      setQuickMsg("Something went wrong. Please try again.");
+    } finally {
+      if (!joined) setQuickBusy(false);
+    }
+  }
+
+  return (
+    <div className="public-lobbies">
+      <div className="lobby-filters">
+        {MODE_FILTERS.map(f => (
+          <button
+            key={f.value}
+            type="button"
+            className={`lobby-filter-btn${modeFilter === f.value ? " active" : ""}`}
+            onClick={() => { setModeFilter(f.value); setQuickMsg(null); }}
+          >
+            {f.label}
+          </button>
+        ))}
+        {refreshing && <span className="lobby-spin">↻</span>}
+      </div>
+
+      <button
+        type="button"
+        className="btn-primary btn-large quick-play-btn"
+        disabled={!name.trim() || quickBusy}
+        onClick={quickPlay}
+      >
+        {quickBusy ? "Finding game…" : "⚡ Quick Play"}
+      </button>
+      {!name.trim() && (
+        <p className="lobby-hint">Enter your name on the Create tab first</p>
+      )}
+      {quickMsg && <p className="lobby-hint">{quickMsg}</p>}
+
+      <div className="lobby-divider">or browse open rooms</div>
+
+      {!lobbies ? (
+        <p className="lobby-hint">Loading…</p>
+      ) : lobbies.length === 0 ? (
+        <p className="lobby-hint">No public lobbies right now — create one and toggle it public!</p>
+      ) : (
+        lobbies.map(l => (
+          <div key={l.code} className="public-lobby-row">
+            <div className="lobby-row-info">
+              <div className="lobby-row-top">
+                <span className="lobby-code">{l.code}</span>
+                {l.region === MY_REGION && (
+                  <span className="lobby-nearby">📍 Nearby</span>
+                )}
+              </div>
+              <span className="lobby-meta">
+                {l.playerCount}/{l.maxPlayers} players · {l.modeLabel} · {l.rounds} rounds
+              </span>
+            </div>
+            <button
+              type="button"
+              className="btn-primary"
+              style={{ padding: "9px 18px", fontSize: "0.85rem", flexShrink: 0 }}
+              disabled={!name.trim()}
+              onClick={() => onJoin(l.code)}
+            >
+              Join
+            </button>
+          </div>
+        ))
+      )}
+
+      <p className="lobby-footer-note">Auto-refreshes every 5s · Up to 10 rooms near you</p>
+    </div>
+  );
+}
 
 const AVATAR_EMOJIS = [
   "🎯","🧠","🔥","⚡","🎲","🎮","🏆","🌟",
@@ -22,6 +161,13 @@ export default function HomeScreen({ onBack }) {
   const [name, setName] = useState(getSavedName);
   const [code, setCode] = useState("");
   const [tab, setTab] = useState("create");
+
+  function handlePublicJoin(roomCode) {
+    if (!name.trim()) return;
+    clearError();
+    saveName(name.trim());
+    joinRoom(roomCode, name.trim(), avatar);
+  }
 
   function pickAvatar(e) {
     setAvatarState(e);
@@ -94,18 +240,25 @@ export default function HomeScreen({ onBack }) {
             className={`tab-btn${tab === "create" ? " active" : ""}`}
             onClick={() => setTab("create")}
           >
-            Create room
+            Create
           </button>
           <button
             type="button"
             className={`tab-btn${tab === "join" ? " active" : ""}`}
             onClick={() => setTab("join")}
           >
-            Join room
+            Join
+          </button>
+          <button
+            type="button"
+            className={`tab-btn${tab === "public" ? " active" : ""}`}
+            onClick={() => setTab("public")}
+          >
+            🌐 Public
           </button>
         </div>
 
-        {tab === "create" ? (
+        {tab === "create" && (
           <form onSubmit={handleCreate} className="form-stack">
             <label className="field-label">
               Your name
@@ -121,7 +274,9 @@ export default function HomeScreen({ onBack }) {
               {avatar} Create room
             </button>
           </form>
-        ) : (
+        )}
+
+        {tab === "join" && (
           <form onSubmit={handleJoin} className="form-stack">
             <label className="field-label">
               Your name
@@ -146,6 +301,26 @@ export default function HomeScreen({ onBack }) {
               {avatar} Join room
             </button>
           </form>
+        )}
+
+        {tab === "public" && (
+          <>
+            {!name.trim() && (
+              <div className="pub-name-prompt">
+                <label className="field-label">
+                  Your name (required to join)
+                  <input
+                    value={name}
+                    onChange={(e) => setName(e.target.value)}
+                    maxLength={20}
+                    placeholder="e.g. Jamie"
+                    autoFocus
+                  />
+                </label>
+              </div>
+            )}
+            <PublicLobbies name={name} avatar={avatar} onJoin={handlePublicJoin} />
+          </>
         )}
       </div>
 

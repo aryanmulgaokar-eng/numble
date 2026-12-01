@@ -1,5 +1,6 @@
 const { createRoom, findPlayer, getRoom, deleteRoom } = require("./rooms");
 const { generateQuestion, QUESTION_BANK } = require("./questionGenerator");
+const { regionFromHeaders } = require("./region");
 
 const PHASES = {
   LOBBY: "LOBBY",
@@ -69,6 +70,9 @@ function roomSnapshot(room, forPlayerId) {
     isBombHolder: forPlayerId === room.bombHolder,
     // Reaction mode
     zappedPlayers: showAnswer ? (room.zappedPlayers || []) : [],
+    // Public lobby
+    isPublic: room.isPublic || false,
+    region: room.region ?? null,
     // Chain mode
     chainHolder: room.chainHolder ?? null,
     chainPreviousAnswer: room.chainPreviousAnswer ?? null,
@@ -475,6 +479,7 @@ module.exports = function registerSocketHandlers(io) {
       if (!name) return fail("Enter a name to create a room.");
       const room = createRoom(socket.id, name);
       room.players[0].emoji = safeEmoji(emoji);
+      room.region = regionFromHeaders(socket.handshake.headers);
       socket.join(room.code);
       socket.data.roomCode = room.code;
       broadcastRoomUpdate(room);
@@ -511,6 +516,13 @@ module.exports = function registerSocketHandlers(io) {
       if (!room || socket.id !== room.hostId || room.phase !== PHASES.LOBBY) return;
       if (!["standard", "bomb", "reaction", "chain"].includes(mode)) return;
       room.gameMode = mode;
+      broadcastRoomUpdate(room);
+    });
+
+    socket.on("set_public", ({ isPublic } = {}) => {
+      const room = getMyRoom();
+      if (!room || socket.id !== room.hostId || room.phase !== PHASES.LOBBY) return;
+      room.isPublic = Boolean(isPublic);
       broadcastRoomUpdate(room);
     });
 

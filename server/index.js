@@ -6,6 +6,8 @@ const { Server } = require("socket.io");
 const registerSocketHandlers = require("./socketHandlers");
 const { getDailyQuestions, submitDailyAnswers, getDailyLeaderboard } = require("./dailyChallenge");
 const { pickForDate, QUESTION_BANK } = require("./questionGenerator");
+const { rooms } = require("./rooms");
+const { regionFromHeaders } = require("./region");
 
 const PORT = process.env.PORT || 3002;
 const isProduction = process.env.NODE_ENV === "production";
@@ -103,6 +105,57 @@ app.get("/api/practice/question", (req, res) => {
   const q = pool[Math.floor(Math.random() * pool.length)];
   // Practice sends the answer so the client can reveal it
   res.json({ question: q.question, answer: q.answer, unit: q.unit, hint: q.hint });
+});
+
+// ── Public lobby browser ─────────────────────────────────────────────────────
+
+const MODE_LABELS = {
+  standard: "⭐ Standard",
+  bomb: "💣 Numble Bomb",
+  reaction: "⚡ Chain Reaction",
+  chain: "🔗 Cosmic Chain",
+};
+
+function collectPublicLobbies(viewerRegion, modeFilter) {
+  const list = [];
+  for (const room of rooms.values()) {
+    if (!room.isPublic || room.phase !== "LOBBY") continue;
+    if (room.players.length >= 12) continue; // cap public rooms at 12
+    if (modeFilter && modeFilter !== "any" && room.gameMode !== modeFilter) continue;
+    list.push({
+      code: room.code,
+      playerCount: room.players.length,
+      maxPlayers: 12,
+      gameMode: room.gameMode || "standard",
+      modeLabel: MODE_LABELS[room.gameMode] || "⭐ Standard",
+      region: room.region ?? null,
+      rounds: room.totalRounds,
+    });
+  }
+  // Same region first, then fullest
+  list.sort((a, b) => {
+    const ar = a.region === viewerRegion ? 1 : 0;
+    const br = b.region === viewerRegion ? 1 : 0;
+    if (ar !== br) return br - ar;
+    return b.playerCount - a.playerCount;
+  });
+  return list;
+}
+
+// GET /api/lobbies?region=NA&mode=bomb
+app.get("/api/lobbies", (req, res) => {
+  const viewerRegion = req.query.region || regionFromHeaders(req.headers);
+  const modeFilter = req.query.mode || null;
+  const list = collectPublicLobbies(viewerRegion, modeFilter);
+  res.json(list.slice(0, 10));
+});
+
+// GET /api/lobbies/quickplay?region=NA&mode=bomb
+app.get("/api/lobbies/quickplay", (req, res) => {
+  const viewerRegion = req.query.region || regionFromHeaders(req.headers);
+  const modeFilter = req.query.mode || null;
+  const list = collectPublicLobbies(viewerRegion, modeFilter);
+  res.json({ code: list[0]?.code ?? null });
 });
 
 if (isProduction) {

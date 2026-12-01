@@ -24,6 +24,9 @@ function createRoom(hostSocketId, hostName) {
     roundScores: {},
     phaseDeadline: null,
     phaseTimer: null,
+    // Public lobby
+    isPublic: false,
+    region: null,
     // Game mode
     gameMode: "standard",
     // Lives-based modes (bomb, reaction, chain)

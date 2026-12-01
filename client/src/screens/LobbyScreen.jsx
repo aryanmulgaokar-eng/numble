@@ -34,7 +34,7 @@ const GAME_MODES = [
 ];
 
 export default function LobbyScreen() {
-  const { room, selfId, setRounds, setGameMode, startGame, error } = useGame();
+  const { room, selfId, setRounds, setGameMode, setPublic, startGame, error } = useGame();
   const isHost = selfId === room.hostId;
   const [copied, setCopied] = useState(false);
 
@@ -117,7 +117,34 @@ export default function LobbyScreen() {
 
       {!isHost && (
         <div className="card settings-preview">
-          <span className="hint-text">{room.totalRounds} rounds · Waiting for host to start…</span>
+          <span className="hint-text">
+            {room.totalRounds} rounds · {room.isPublic ? "🌐 Public lobby" : "🔒 Private"} · Waiting for host…
+          </span>
+        </div>
+      )}
+
+      {isHost && (
+        <div className="card">
+          <div className="public-toggle-row">
+            <div className="public-toggle-info">
+              <span className="public-toggle-label">
+                {room.isPublic ? "🌐 Public lobby" : "🔒 Private room"}
+              </span>
+              <span className="public-toggle-hint">
+                {room.isPublic
+                  ? "Anyone can find and join from the lobby browser"
+                  : "Only joinable with the room code"}
+              </span>
+            </div>
+            <button
+              type="button"
+              className={`toggle-btn${room.isPublic ? " on" : ""}`}
+              onClick={() => setPublic(!room.isPublic)}
+              aria-pressed={room.isPublic}
+            >
+              {room.isPublic ? "ON" : "OFF"}
+            </button>
+          </div>
         </div>
       )}
 

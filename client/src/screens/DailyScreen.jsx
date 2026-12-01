@@ -6,14 +6,19 @@ import {
   getLevel, getLevelProgress,
 } from "../gameData";
 import {
-  playTick, playSuccess, playMiss, playVictory, playAchievement, playUrgent, isSoundOn,
+  playTick, playSuccess, playMiss, playVictory, playAchievement, playUrgent,
 } from "../sounds";
 
 const QUESTION_TIME = 25;
 const MAX_SCORE = 700;
-const MERCH_URL = "https://numble.myshopify.com"; // update when live
+const MERCH_URL = "https://numble.myshopify.com";
 
 function todayStr() { return new Date().toISOString().slice(0, 10); }
+
+function getDiveNumber() {
+  const start = new Date("2025-01-01T00:00:00Z");
+  return Math.max(1, Math.floor((Date.now() - start) / 86400000) + 1);
+}
 
 function getStoredResult() {
   try {
@@ -41,12 +46,30 @@ function timeUntilTomorrow() {
   tomorrow.setUTCDate(tomorrow.getUTCDate() + 1);
   tomorrow.setUTCHours(0, 0, 0, 0);
   const diff = tomorrow - now;
-  return `${Math.floor(diff / 3600000)}h ${Math.floor((diff % 3600000) / 60000)}m`;
+  const h = Math.floor(diff / 3600000);
+  const m = Math.floor((diff % 3600000) / 60000);
+  const s = Math.floor((diff % 60000) / 1000);
+  return `${String(h).padStart(2,"0")}:${String(m).padStart(2,"0")}:${String(s).padStart(2,"0")}`;
 }
 
 function medalOf(i) { return ["🥇","🥈","🥉"][i] ?? ""; }
 
-// ── Canvas result card ───────────────────────────────────────────────────────
+// ── Tier system ───────────────────────────────────────────────────────────────
+
+const TIERS = [
+  { max: 100, name: "Barely a Splash",  desc: "Just getting your feet wet.",       color: "#9090b0" },
+  { max: 250, name: "Wading In",        desc: "You're ankle-deep.",                color: "#22d3a0" },
+  { max: 400, name: "Below the Surface",desc: "A solid dive.",                     color: "#6c63ff" },
+  { max: 549, name: "Deep Cut",         desc: "Seriously close.",                  color: "#8b5cf6" },
+  { max: 699, name: "Trench Dweller",   desc: "One in a Numble.",                  color: "#fbbf24" },
+  { max: 700, name: "PERFECT",          desc: "Flawless. Absurd. Respect.",        color: "#ef4444" },
+];
+
+function getTier(score) {
+  return TIERS.find(t => score <= t.max) ?? TIERS[TIERS.length - 1];
+}
+
+// ── Canvas result card ────────────────────────────────────────────────────────
 
 function drawResultCard(canvas, date, totalScore, breakdown, streak) {
   const S = 540;
@@ -54,20 +77,17 @@ function drawResultCard(canvas, date, totalScore, breakdown, streak) {
   canvas.height = S;
   const ctx = canvas.getContext("2d");
 
-  // Background
-  const bg = ctx.createRadialGradient(S / 2, S / 3, 10, S / 2, S / 2, S * 0.75);
+  const bg = ctx.createRadialGradient(S/2, S/3, 10, S/2, S/2, S*0.75);
   bg.addColorStop(0, "#1a1a2e");
   bg.addColorStop(1, "#0f0f13");
   ctx.fillStyle = bg;
   ctx.fillRect(0, 0, S, S);
 
-  // Subtle grid pattern
   ctx.strokeStyle = "rgba(255,255,255,0.03)";
   ctx.lineWidth = 1;
   for (let x = 0; x < S; x += 32) { ctx.beginPath(); ctx.moveTo(x,0); ctx.lineTo(x,S); ctx.stroke(); }
   for (let y = 0; y < S; y += 32) { ctx.beginPath(); ctx.moveTo(0,y); ctx.lineTo(S,y); ctx.stroke(); }
 
-  // Header
   ctx.font = "bold 26px system-ui, sans-serif";
   ctx.fillStyle = "#f0f0f8";
   ctx.textAlign = "left";
@@ -75,28 +95,26 @@ function drawResultCard(canvas, date, totalScore, breakdown, streak) {
   ctx.font = "15px system-ui, sans-serif";
   ctx.fillStyle = "#9090b0";
   ctx.textAlign = "right";
-  ctx.fillText(date, S - 36, 54);
+  ctx.fillText(date, S-36, 54);
   ctx.textAlign = "left";
 
-  // Divider
   ctx.strokeStyle = "#2e2e3e";
   ctx.lineWidth = 1;
-  ctx.beginPath(); ctx.moveTo(36, 70); ctx.lineTo(S - 36, 70); ctx.stroke();
+  ctx.beginPath(); ctx.moveTo(36, 70); ctx.lineTo(S-36, 70); ctx.stroke();
 
-  // Score arc
-  const cx = S / 2, cy = 210, r = 90;
+  const cx = S/2, cy = 210, r = 90;
   const pct = totalScore / MAX_SCORE;
 
   ctx.beginPath();
-  ctx.arc(cx, cy, r, 0, Math.PI * 2);
+  ctx.arc(cx, cy, r, 0, Math.PI*2);
   ctx.strokeStyle = "#2e2e3e";
   ctx.lineWidth = 12;
   ctx.stroke();
 
   if (pct > 0) {
     ctx.beginPath();
-    ctx.arc(cx, cy, r, -Math.PI / 2, -Math.PI / 2 + pct * Math.PI * 2);
-    const grad = ctx.createLinearGradient(cx - r, cy, cx + r, cy);
+    ctx.arc(cx, cy, r, -Math.PI/2, -Math.PI/2 + pct*Math.PI*2);
+    const grad = ctx.createLinearGradient(cx-r, cy, cx+r, cy);
     grad.addColorStop(0, "#6c63ff");
     grad.addColorStop(1, "#22d3a0");
     ctx.strokeStyle = grad;
@@ -108,20 +126,16 @@ function drawResultCard(canvas, date, totalScore, breakdown, streak) {
   ctx.font = "bold 42px system-ui, sans-serif";
   ctx.fillStyle = "#f0f0f8";
   ctx.textAlign = "center";
-  ctx.fillText(String(totalScore), cx, cy + 14);
+  ctx.fillText(String(totalScore), cx, cy+14);
   ctx.font = "15px system-ui, sans-serif";
   ctx.fillStyle = "#9090b0";
-  ctx.fillText(`/ ${MAX_SCORE}`, cx, cy + 36);
+  ctx.fillText(`/ ${MAX_SCORE}`, cx, cy+36);
 
-  // Emoji row
-  const dots = breakdown.map(b =>
-    b.pts >= 70 ? "🟢" : b.pts >= 30 ? "🟡" : b.pts > 0 ? "🟠" : "🔴"
-  );
+  const dots = breakdown.map(b => b.pts >= 70 ? "🟢" : b.pts >= 30 ? "🟡" : b.pts > 0 ? "🟠" : "🔴");
   ctx.font = "36px system-ui, sans-serif";
   const rowW = dots.length * 44;
-  dots.forEach((e, i) => ctx.fillText(e, cx - rowW / 2 + i * 44 + 22, 345));
+  dots.forEach((e, i) => ctx.fillText(e, cx - rowW/2 + i*44 + 22, 345));
 
-  // Streak
   if (streak >= 2) {
     ctx.font = "bold 17px system-ui, sans-serif";
     ctx.fillStyle = "#fbbf24";
@@ -129,94 +143,136 @@ function drawResultCard(canvas, date, totalScore, breakdown, streak) {
     ctx.fillText(`🔥 ${streak}-day streak`, cx, 388);
   }
 
-  // Footer divider
   ctx.strokeStyle = "#2e2e3e";
   ctx.lineWidth = 1;
-  ctx.beginPath(); ctx.moveTo(36, 430); ctx.lineTo(S - 36, 430); ctx.stroke();
+  ctx.beginPath(); ctx.moveTo(36, 430); ctx.lineTo(S-36, 430); ctx.stroke();
 
-  // URL
   ctx.font = "14px system-ui, sans-serif";
   ctx.fillStyle = "#9090b0";
   ctx.textAlign = "center";
   ctx.fillText("numble.onrender.com", cx, 465);
 }
 
-// ── Bell curve ───────────────────────────────────────────────────────────────
+// ── Bell curve ────────────────────────────────────────────────────────────────
 
 function BellCurve({ distribution, myScore }) {
-  if (!distribution || distribution.length === 0) return null;
+  const [countdown, setCountdown] = useState(timeUntilTomorrow());
+  useEffect(() => {
+    const id = setInterval(() => setCountdown(timeUntilTomorrow()), 1000);
+    return () => clearInterval(id);
+  }, []);
+
   const BUCKETS = 10;
   const bucketSize = MAX_SCORE / BUCKETS;
   const counts = Array(BUCKETS).fill(0);
-  for (const s of distribution) counts[Math.min(BUCKETS - 1, Math.floor(s / bucketSize))]++;
+  if (distribution) for (const s of distribution) counts[Math.min(BUCKETS-1, Math.floor(s/bucketSize))]++;
   const maxCount = Math.max(...counts, 1);
-  const myBucket = Math.min(BUCKETS - 1, Math.floor(myScore / bucketSize));
-  const total = distribution.length;
-  const percentile = Math.round((distribution.filter(s => s < myScore).length / total) * 100);
+  const myBucket = Math.min(BUCKETS-1, Math.floor(myScore/bucketSize));
+  const total = distribution?.length ?? 0;
+  const percentile = total > 0 ? Math.round((distribution.filter(s => s < myScore).length / total) * 100) : null;
   const W = 280, H = 120, PAD = 8;
-  const barW = (W - PAD * 2) / BUCKETS - 2;
+  const barW = (W - PAD*2) / BUCKETS - 2;
+
   return (
     <div className="bell-curve-wrap">
-      <div className="bell-curve-label">Your score vs {total} player{total !== 1 ? "s" : ""} today</div>
-      <svg width={W} height={H + 24} viewBox={`0 0 ${W} ${H + 24}`} className="bell-svg">
-        {counts.map((c, i) => {
-          const x = PAD + i * ((W - PAD * 2) / BUCKETS) + 1;
-          const barH = (c / maxCount) * (H - 16);
-          const y = H - barH;
-          const isMe = i === myBucket;
-          return (
-            <g key={i}>
-              <rect x={x} y={y} width={barW} height={barH} rx={3}
-                fill={isMe ? "var(--accent)" : "var(--border)"} opacity={isMe ? 1 : 0.7} />
-              {c > 0 && <text x={x + barW / 2} y={y - 2} textAnchor="middle" fontSize="9"
-                fill={isMe ? "var(--accent)" : "var(--text2)"}>{c}</text>}
-            </g>
-          );
-        })}
-        {[0, 350, 700].map(val => {
-          const x = PAD + (val / MAX_SCORE) * (W - PAD * 2);
-          return <text key={val} x={x} y={H + 16} textAnchor="middle" fontSize="10" fill="var(--text2)">{val}</text>;
-        })}
-      </svg>
-      <div className="bell-percentile">You scored better than <strong>{percentile}%</strong> of players today</div>
+      {total > 0 ? (
+        <>
+          <svg width={W} height={H+24} viewBox={`0 0 ${W} ${H+24}`} className="bell-svg">
+            {counts.map((c, i) => {
+              const x = PAD + i*((W-PAD*2)/BUCKETS) + 1;
+              const barH = (c/maxCount)*(H-16);
+              const y = H - barH;
+              const isMe = i === myBucket;
+              return (
+                <g key={i}>
+                  <rect x={x} y={y} width={barW} height={barH} rx={3}
+                    fill={isMe ? "var(--accent)" : "var(--border)"} opacity={isMe ? 1 : 0.7} />
+                  {isMe && (
+                    <text x={x+barW/2} y={y-6} textAnchor="middle" fontSize="10"
+                      fill="var(--accent)" fontWeight="700">YOU</text>
+                  )}
+                  {c > 0 && <text x={x+barW/2} y={y-2} textAnchor="middle" fontSize="9"
+                    fill={isMe ? "var(--accent)" : "var(--text2)"}>{c}</text>}
+                </g>
+              );
+            })}
+            {[0, 350, 700].map(val => {
+              const x = PAD + (val/MAX_SCORE)*(W-PAD*2);
+              return <text key={val} x={x} y={H+16} textAnchor="middle" fontSize="10" fill="var(--text2)">{val}</text>;
+            })}
+          </svg>
+          {percentile !== null && (
+            <div className="bell-percentile">
+              BETTER THAN <strong>{percentile}%</strong> OF TODAY'S PLAYERS
+            </div>
+          )}
+        </>
+      ) : (
+        <div className="bell-percentile">Be the first to play today!</div>
+      )}
+      <div className="next-dive-countdown">NEXT DIVE IN <strong>{countdown}</strong></div>
     </div>
   );
 }
 
-// ── Sparkline ────────────────────────────────────────────────────────────────
+// ── Dive log ──────────────────────────────────────────────────────────────────
 
-function ScoreSparkline({ history }) {
-  if (!history || history.length < 2) return null;
-  const recent = [...history].reverse().slice(-7);
-  const max = Math.max(...recent.map(h => h.score), 100);
-  const today = todayStr();
-  const W = 280, H = 60, barW = Math.floor(W / recent.length - 4);
+function DiveLog({ breakdown }) {
+  const W = 300, H = 160;
+  const PAD_LEFT = 28, PAD_TOP = 8, PAD_BOT = 24;
+  const innerH = H - PAD_TOP - PAD_BOT;
+
+  const positions = breakdown.map((b, i) => {
+    const x = PAD_LEFT + i * ((W - PAD_LEFT - 10) / 6);
+    const y = b.pts === 0
+      ? PAD_TOP + 6
+      : PAD_TOP + innerH - Math.round((b.pts / 100) * innerH);
+    return { x, y, pts: b.pts, miss: b.pts === 0 };
+  });
+
   return (
-    <div className="sparkline-wrap">
-      <div className="sparkline-label">Score history</div>
-      <svg width={W} height={H + 16} viewBox={`0 0 ${W} ${H + 16}`}>
-        {recent.map((h, i) => {
-          const barH = Math.max(4, Math.round((h.score / max) * (H - 10)));
-          const x = i * (W / recent.length) + 2;
-          const y = H - barH;
-          const isToday = h.date === today;
+    <div className="dive-log-wrap">
+      <div className="dive-log-header">
+        <span>DIVE LOG</span>
+        <span className="dive-log-sub">DEEPER = MORE ACCURATE</span>
+      </div>
+      <svg width="100%" viewBox={`0 0 ${W} ${H}`} style={{ overflow: "visible" }}>
+        <defs>
+          <linearGradient id="oceanGrad" x1="0" y1="0" x2="0" y2="1">
+            <stop offset="0%" stopColor="#0d1b2a" />
+            <stop offset="100%" stopColor="#050e1a" />
+          </linearGradient>
+        </defs>
+        <rect x={PAD_LEFT - 4} y={PAD_TOP} width={W - PAD_LEFT + 4} height={innerH} rx="6" fill="url(#oceanGrad)" />
+        {[0, 25, 50, 75, 100].map(val => {
+          const y = PAD_TOP + (val / 100) * innerH;
           return (
-            <g key={i}>
-              <rect x={x} y={y} width={barW} height={barH} rx={3}
-                fill={isToday ? "var(--accent)" : "var(--border)"} />
-              {isToday && (
-                <text x={x + barW / 2} y={y - 3} textAnchor="middle" fontSize="10"
-                  fill="var(--accent)" fontWeight="700">{h.score}</text>
-              )}
+            <g key={val}>
+              <line x1={PAD_LEFT - 4} y1={y} x2={W} y2={y} stroke="#0f2035" strokeWidth="1" />
+              <text x={PAD_LEFT - 6} y={y + 4} textAnchor="end" fontSize="8" fill="#2a4a6a">{-val}</text>
             </g>
           );
         })}
+        {positions.map((pos, i) => (
+          <g key={i}>
+            {!pos.miss && (
+              <line x1={pos.x} y1={PAD_TOP + 2} x2={pos.x} y2={pos.y - 8}
+                stroke="#0a3a5a" strokeWidth="1" strokeDasharray="3,2" />
+            )}
+            <text x={pos.x} y={pos.y + 6} textAnchor="middle" fontSize="15" style={{ userSelect: "none" }}>
+              {pos.miss ? "🪸" : pos.pts >= 70 ? "🐟" : pos.pts >= 30 ? "🐠" : "🐡"}
+            </text>
+          </g>
+        ))}
+        {positions.map((pos, i) => (
+          <text key={i} x={pos.x} y={H} textAnchor="middle" fontSize="9" fill="#2a4a6a">{i + 1}</text>
+        ))}
       </svg>
     </div>
   );
 }
 
-// ── Results view ─────────────────────────────────────────────────────────────
+// ── TopNav ────────────────────────────────────────────────────────────────────
 
 function TopNav({ onMulti, onArchive, onPractice }) {
   return (
@@ -224,7 +280,7 @@ function TopNav({ onMulti, onArchive, onPractice }) {
       <div className="daily-nav-logo">🎯 <span>Numble</span></div>
       <div className="daily-nav-actions">
         {onPractice && (
-          <button type="button" className="daily-nav-pro" onClick={onPractice}>🏋️ Practice</button>
+          <button type="button" className="daily-nav-pro" onClick={onPractice}>∞ Unlimited</button>
         )}
         {onArchive && (
           <button type="button" className="daily-nav-pro" onClick={onArchive}>📅 Archive</button>
@@ -235,17 +291,23 @@ function TopNav({ onMulti, onArchive, onPractice }) {
   );
 }
 
+// ── Results view ──────────────────────────────────────────────────────────────
+
 function ResultsView({ results, distribution, stats, newAchievements, leaderboard, onMulti, onArchive, onPractice }) {
   const { totalScore, breakdown } = results;
+  const tier = getTier(totalScore);
   const pct = Math.round((totalScore / MAX_SCORE) * 100);
   const history = getHistory();
   const lv = getLevel(stats?.totalScore ?? 0);
   const lvProg = getLevelProgress(stats?.totalScore ?? 0);
   const cardRef = useRef(null);
-  const [shareState, setShareState] = useState("idle"); // idle | copied | shared
+  const [shareState, setShareState] = useState("idle");
   const [cardReady, setCardReady] = useState(false);
+  const [rating, setRating] = useState(0);
+  const [suggestion, setSuggestion] = useState("");
+  const [suggested, setSuggested] = useState(false);
+  const diveNum = getDiveNumber();
 
-  // Draw the result card onto the hidden canvas
   useEffect(() => {
     if (!cardRef.current) return;
     drawResultCard(cardRef.current, todayStr(), totalScore, breakdown, stats?.currentStreak ?? 0);
@@ -265,7 +327,6 @@ function ResultsView({ results, distribution, stats, newAchievements, leaderboar
           return;
         } catch {}
       }
-      // Fallback: download
       const link = document.createElement("a");
       link.download = `numble-${todayStr()}.png`;
       link.href = canvas.toDataURL("image/png");
@@ -275,31 +336,24 @@ function ResultsView({ results, distribution, stats, newAchievements, leaderboar
 
   function handleTwitter() {
     const text = buildShareText(todayStr(), totalScore, breakdown);
-    const url = `https://twitter.com/intent/tweet?text=${encodeURIComponent(text)}`;
-    window.open(url, "_blank", "noopener");
+    window.open(`https://twitter.com/intent/tweet?text=${encodeURIComponent(text)}`, "_blank", "noopener");
   }
 
   function handleCopy() {
     const text = buildShareText(todayStr(), totalScore, breakdown);
-    navigator.clipboard?.writeText(text).then(() => {
-      setShareState("copied");
-      setTimeout(() => setShareState("idle"), 2000);
-    }).catch(() => {
-      setShareState("copied");
-      setTimeout(() => setShareState("idle"), 2000);
-    });
+    navigator.clipboard?.writeText(text).catch(() => {});
+    setShareState("copied");
+    setTimeout(() => setShareState("idle"), 2000);
   }
 
   return (
     <div className="screen daily-results-screen">
       <TopNav onMulti={onMulti} onArchive={onArchive} onPractice={onPractice} />
 
-      {/* Streak banner */}
+      {/* Streak + achievements */}
       {stats?.currentStreak >= 2 && (
         <div className="streak-banner">🔥 {stats.currentStreak}-day streak!</div>
       )}
-
-      {/* New achievements */}
       {newAchievements?.length > 0 && (
         <div className="achievements-earned">
           <div className="ach-header">Achievement{newAchievements.length > 1 ? "s" : ""} unlocked!</div>
@@ -315,10 +369,13 @@ function ResultsView({ results, distribution, stats, newAchievements, leaderboar
         </div>
       )}
 
-      {/* Score ring */}
+      {/* Dive number + score */}
+      <div className="results-dive-num">DIVE #{diveNum} COMPLETE</div>
       <div className="results-hero">
+        <div className="results-big-score">{totalScore}</div>
+        <div className="results-score-sub">{todayStr()} · {pct}%</div>
         <div className="results-score-ring">
-          <svg viewBox="0 0 120 120" width="120" height="120">
+          <svg viewBox="0 0 120 120" width="88" height="88">
             <circle cx="60" cy="60" r="52" fill="none" stroke="var(--border)" strokeWidth="10" />
             <circle cx="60" cy="60" r="52" fill="none" stroke="url(#scoreGrad)" strokeWidth="10"
               strokeLinecap="round"
@@ -333,14 +390,47 @@ function ResultsView({ results, distribution, stats, newAchievements, leaderboar
                 <stop offset="100%" stopColor="#22d3a0" />
               </linearGradient>
             </defs>
-            <text x="60" y="56" textAnchor="middle" fontSize="22" fontWeight="700"
-              fill="var(--text)" fontFamily="Space Grotesk, sans-serif">{totalScore}</text>
-            <text x="60" y="72" textAnchor="middle" fontSize="11" fill="var(--text2)">/ {MAX_SCORE}</text>
+            <text x="60" y="58" textAnchor="middle" fontSize="13" fill="var(--text2)">/ {MAX_SCORE}</text>
           </svg>
         </div>
-        <div className="results-title">Today's score</div>
-        <div className="results-date">{todayStr()}</div>
       </div>
+
+      {/* Bell curve + countdown */}
+      <BellCurve distribution={distribution} myScore={totalScore} />
+
+      {/* THE BEARING — tier display */}
+      <div className="bearing-wrap">
+        <div className="bearing-label">THE BEARING</div>
+        {TIERS.map((t, i) => {
+          const prevMax = i === 0 ? -1 : TIERS[i - 1].max;
+          const isActive = totalScore > prevMax && totalScore <= t.max;
+          return (
+            <div key={t.name} className={`bearing-row${isActive ? " active" : ""}`}
+              style={isActive ? { color: t.color, borderColor: t.color } : {}}>
+              <span className="bearing-range">{prevMax + 1}–{t.max === 700 ? "700" : t.max}</span>
+              <span className="bearing-name">{t.name}</span>
+              <span className="bearing-desc">{t.desc}</span>
+            </div>
+          );
+        })}
+      </div>
+
+      {/* Logbook stats */}
+      {stats && stats.gamesPlayed > 0 && (
+        <div className="logbook-row">
+          <span>LOGBOOK</span>
+          <span>STREAK {stats.currentStreak}</span>
+          <span>·</span>
+          <span>PLAYED {stats.gamesPlayed}</span>
+          <span>·</span>
+          <span>AVG {getAverageScore()}</span>
+          <span>·</span>
+          <span>BEST {stats.bestScore}</span>
+        </div>
+      )}
+
+      {/* Dive log */}
+      <DiveLog breakdown={breakdown} />
 
       {/* Level progress */}
       {stats && (
@@ -360,50 +450,68 @@ function ResultsView({ results, distribution, stats, newAchievements, leaderboar
         </div>
       )}
 
-      {/* Share section */}
-      <div className="card share-section">
-        <div className="card-title">Share your result</div>
-        <canvas ref={cardRef} className="result-card-canvas" />
-        <div className="share-buttons">
-          <button type="button" className="share-opt share-opt-primary" onClick={handleNativeShare} disabled={!cardReady}>
-            {shareState === "shared" ? "✓ Shared!" : "📤 Share image"}
-          </button>
-          <button type="button" className="share-opt share-opt-twitter" onClick={handleTwitter}>
-            𝕏 Tweet
-          </button>
-          <button type="button" className="share-opt" onClick={handleCopy}>
-            {shareState === "copied" ? "✓ Copied!" : "📋 Copy text"}
-          </button>
-        </div>
+      {/* Share buttons */}
+      <canvas ref={cardRef} style={{ display: "none" }} />
+      <div className="krillion-share-row">
+        <button type="button" className="btn-copy-result" onClick={handleCopy} disabled={!cardReady}>
+          {shareState === "copied" ? "✓ COPIED!" : "COPY RESULT"}
+        </button>
+        <button type="button" className="btn-share-img" onClick={handleNativeShare} disabled={!cardReady}>
+          {shareState === "shared" ? "✓ SHARED!" : "SHARE..."}
+        </button>
       </div>
+      <button type="button" className="btn-tweet-row" onClick={handleTwitter}>𝕏 TWEET YOUR RESULT</button>
 
-      {/* Stats row */}
-      {stats && stats.gamesPlayed > 0 && (
-        <div className="card stats-row">
-          <div className="stat-item">
-            <div className="stat-val">{stats.gamesPlayed}</div>
-            <div className="stat-lbl">Played</div>
-          </div>
-          <div className="stat-item">
-            <div className="stat-val">{getAverageScore()}</div>
-            <div className="stat-lbl">Avg</div>
-          </div>
-          <div className="stat-item">
-            <div className="stat-val">{stats.bestScore}</div>
-            <div className="stat-lbl">Best</div>
-          </div>
-          <div className="stat-item">
-            <div className="stat-val">{stats.bestStreak}🔥</div>
-            <div className="stat-lbl">Best streak</div>
-          </div>
-        </div>
+      {/* Keep diving — free for everyone */}
+      {onPractice && (
+        <button type="button" className="btn-keep-diving" onClick={onPractice}>
+          KEEP DIVING ∞
+        </button>
       )}
 
-      {/* Sparkline */}
-      <ScoreSparkline history={history} />
+      {/* Archive + coming soon */}
+      <div className="cta-secondary-row">
+        {onArchive && (
+          <button type="button" className="btn-cta-secondary" onClick={onArchive}>ARCHIVE ↺</button>
+        )}
+        <button type="button" className="btn-cta-secondary btn-cta-disabled" disabled>
+          THEMED PACKS →
+        </button>
+      </div>
 
-      {/* Bell curve */}
-      <BellCurve distribution={distribution} myScore={totalScore} />
+      {/* Multiplayer promo */}
+      <div className="promo-card">
+        <div className="promo-card-top">
+          <div>
+            <div className="promo-badge">BETA · LIVE NOW</div>
+            <div className="promo-title">MULTIPLAYER</div>
+            <p className="promo-desc">Race friends in real-time — same 7 questions, everyone answers at once</p>
+            <div className="promo-meta">2–16 players · live multiplayer</div>
+          </div>
+          <div className="promo-emoji">🎮</div>
+        </div>
+        <button type="button" className="btn-promo" onClick={onMulti}>PLAY MULTIPLAYER →</button>
+      </div>
+
+      {/* Social card */}
+      <div className="social-card-wrap">
+        <div className="social-card-icon">𝕏</div>
+        <div className="social-card-body">
+          <div className="social-card-title">FOLLOW NUMBLE</div>
+          <p className="social-card-sub">Keep up with Numble between dives.</p>
+        </div>
+        <button type="button" className="btn-social-follow" onClick={handleTwitter}>FOLLOW ↗</button>
+      </div>
+
+      {/* Shop */}
+      <a href={MERCH_URL} target="_blank" rel="noopener noreferrer" className="shop-card-wrap">
+        <span className="shop-card-icon">🎽</span>
+        <div>
+          <div className="shop-card-title">SHOP NUMBLE</div>
+          <div className="shop-card-sub">Tees, sweats &amp; caps</div>
+        </div>
+        <span className="shop-card-arrow">↗</span>
+      </a>
 
       {/* Global leaderboard */}
       {leaderboard?.length > 0 && (
@@ -420,11 +528,6 @@ function ResultsView({ results, distribution, stats, newAchievements, leaderboar
           </ul>
         </div>
       )}
-
-      {/* Next challenge */}
-      <div className="daily-next-hint">
-        Next challenge in <strong>{timeUntilTomorrow()}</strong>
-      </div>
 
       {/* Breakdown */}
       <div className="breakdown-list">
@@ -449,22 +552,36 @@ function ResultsView({ results, distribution, stats, newAchievements, leaderboar
         ))}
       </div>
 
-      {/* Merch */}
-      <a href={MERCH_URL} target="_blank" rel="noopener noreferrer" className="merch-banner">
-        <span className="merch-icon">🛍️</span>
-        <div className="merch-body">
-          <div className="merch-title">Get Numble merch</div>
-          <div className="merch-sub">Rep your love for numbers</div>
+      {/* Rating */}
+      <div className="dive-rating-wrap">
+        <div className="dive-rating-label">HOW WAS THAT DIVE? &nbsp;1 = MEH &nbsp;·&nbsp; 5 = GREAT</div>
+        <div className="dive-rating-buttons">
+          {[1,2,3,4,5].map(n => (
+            <button key={n} type="button"
+              className={`rating-btn${rating === n ? " selected" : ""}`}
+              onClick={() => setRating(n)}>{n}
+            </button>
+          ))}
         </div>
-        <span className="merch-arrow">→</span>
-      </a>
+      </div>
 
-      {/* Pro upsell */}
-      <div className="pro-banner">
-        <span className="pro-star">✨</span>
-        <div className="pro-body">
-          <div className="pro-title">Numble Pro <span className="pro-badge">Coming soon</span></div>
-          <div className="pro-sub">90-day history · exclusive avatars · custom card themes</div>
+      {/* Question suggestion */}
+      <div className="suggest-wrap">
+        <div className="suggest-label">GOT AN IDEA FOR A QUESTION? TELL US WHAT TO ASK</div>
+        <div className="suggest-row">
+          <input
+            className="suggest-input"
+            value={suggestion}
+            onChange={e => setSuggestion(e.target.value)}
+            placeholder="e.g. How many moons does Saturn have?"
+            maxLength={200}
+            disabled={suggested}
+          />
+          <button type="button" className="suggest-btn"
+            disabled={suggested || !suggestion.trim()}
+            onClick={() => { if (suggestion.trim()) setSuggested(true); }}>
+            {suggested ? "THANKS 🙏" : "SUBMIT"}
+          </button>
         </div>
       </div>
     </div>
@@ -492,7 +609,6 @@ export default function DailyScreen({ onMulti, onArchive, onPractice }) {
   const inputRef = useRef(null);
   const answersRef = useRef(Array(7).fill(null));
 
-  // Boot: check if already played today
   useEffect(() => {
     const stored = getStoredResult();
     if (stored) {
@@ -527,7 +643,6 @@ export default function DailyScreen({ onMulti, onArchive, onPractice }) {
     }
   }
 
-  // Timer
   useEffect(() => {
     if (phase !== "playing") return;
     setTimeLeft(QUESTION_TIME);
@@ -553,7 +668,6 @@ export default function DailyScreen({ onMulti, onArchive, onPractice }) {
     answersRef.current[qIdx] = guess;
     setAnswers([...answersRef.current]);
     playTick();
-
     if (qIdx < 6) {
       setQIdx((i) => i + 1);
     } else {
@@ -581,7 +695,6 @@ export default function DailyScreen({ onMulti, onArchive, onPractice }) {
       setDistribution(data.distribution ?? []);
       setLeaderboard(data.leaderboard ?? []);
 
-      // Fire sounds and confetti
       if (data.totalScore >= 500) {
         playVictory();
         setConfetti(true);
@@ -591,10 +704,7 @@ export default function DailyScreen({ onMulti, onArchive, onPractice }) {
       } else {
         playMiss();
       }
-      if (earned.length > 0) {
-        setTimeout(() => playAchievement(), 600);
-      }
-
+      if (earned.length > 0) setTimeout(() => playAchievement(), 600);
       setPhase("results");
     } catch {
       setError("Failed to submit — your score may not have been saved.");
@@ -627,7 +737,7 @@ export default function DailyScreen({ onMulti, onArchive, onPractice }) {
         <div className="daily-intro-hero">
           <div className="home-logo">🗓️</div>
           <h1 className="home-title">Daily Challenge</h1>
-          <p className="home-sub">{todayStr()}</p>
+          <p className="home-sub">{todayStr()} · Dive #{getDiveNumber()}</p>
         </div>
         <div className="daily-rules card">
           <div className="daily-rule"><span className="rule-icon">7️⃣</span> 7 questions, all with number answers</div>
@@ -640,7 +750,7 @@ export default function DailyScreen({ onMulti, onArchive, onPractice }) {
             Your name (for the leaderboard)
             <input
               value={playerName}
-              onChange={(e) => setPlayerName(e.target.value)}
+              onChange={(e) => { setPlayerName(e.target.value); try { localStorage.setItem("numble_name", e.target.value); } catch {} }}
               maxLength={20}
               placeholder="e.g. Jamie (optional)"
             />
@@ -648,7 +758,7 @@ export default function DailyScreen({ onMulti, onArchive, onPractice }) {
         </div>
         {error && <div className="error-banner">{error}</div>}
         <button type="button" className="btn-primary btn-large" onClick={startGame}>
-          Start today's challenge →
+          Start today's dive →
         </button>
       </div>
     );

@@ -47,8 +47,8 @@ function GameRouter() {
       <SoundToggle />
       <DailyScreen
         onMulti={() => setMode("multi")}
+        onPractice={() => setMode("practice")}
         onArchive={PRO_ENABLED ? () => setMode("archive") : undefined}
-        onPractice={PRO_ENABLED ? () => setMode("practice") : undefined}
       />
     </>
   );

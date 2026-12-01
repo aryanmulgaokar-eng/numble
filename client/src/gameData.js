@@ -141,17 +141,17 @@ export function getLevelProgress(totalXP) {
 // ── Streak creatures ────────────────────────────────────────────────────────
 
 export const CREATURES = [
-  { streak: 0,   emoji: "🦐", name: "THE SHRIMP",       desc: "Everyone starts somewhere." },
-  { streak: 3,   emoji: "🐟", name: "SCHOOLER",         desc: "3-day streak" },
-  { streak: 7,   emoji: "🦑", name: "RARE SQUID",       desc: "7-day streak" },
-  { streak: 14,  emoji: "🐠", name: "REEF FISH",        desc: "14-day streak" },
-  { streak: 21,  emoji: "🦈", name: "SHARKIE",          desc: "21-day streak" },
-  { streak: 30,  emoji: "🐡", name: "PUFFER",           desc: "30-day streak" },
-  { streak: 45,  emoji: "🪸", name: "CORAL GUARDIAN",   desc: "45-day streak" },
-  { streak: 60,  emoji: "🐙", name: "THE OCTOPUS",      desc: "60-day streak" },
-  { streak: 75,  emoji: "🦀", name: "KRUSTACEAN",       desc: "75-day streak" },
-  { streak: 100, emoji: "🐳", name: "DEEP WHALE",       desc: "100-day streak" },
-  { streak: 365, emoji: "🌟", name: "NUMBLE LEGEND",    desc: "365-day streak" },
+  { streak: 0,   emoji: "🌍", name: "THE EARTHLING",    desc: "Everyone starts on the ground." },
+  { streak: 3,   emoji: "🛩️", name: "CADET",            desc: "3-day streak" },
+  { streak: 7,   emoji: "🚀", name: "ROCKETEER",        desc: "7-day streak" },
+  { streak: 14,  emoji: "🛸", name: "UFO SPOTTER",      desc: "14-day streak" },
+  { streak: 21,  emoji: "🌙", name: "MOONWALKER",       desc: "21-day streak" },
+  { streak: 30,  emoji: "⭐", name: "STARGAZER",        desc: "30-day streak" },
+  { streak: 45,  emoji: "🌠", name: "COMET CHASER",     desc: "45-day streak" },
+  { streak: 60,  emoji: "🪐", name: "ORBITER",          desc: "60-day streak" },
+  { streak: 75,  emoji: "🌌", name: "NEBULA DRIFTER",   desc: "75-day streak" },
+  { streak: 100, emoji: "☀️", name: "SOLAR DEITY",      desc: "100-day streak" },
+  { streak: 365, emoji: "👾", name: "COSMIC LEGEND",    desc: "365-day streak" },
 ];
 
 export function getCreature(streak) {
@@ -169,5 +169,5 @@ export function buildShareText(date, totalScore, breakdown) {
     if (b.pts > 0)   return "🟠";
     return "🔴";
   }).join("");
-  return `Numble 🎯 ${date}\n${totalScore}/700\n\n${dots}\n\nnumble.onrender.com`;
+  return `Numble 🚀 ${date}\nMission ${totalScore}/700\n\n${dots}\n\nnumble.onrender.com`;
 }

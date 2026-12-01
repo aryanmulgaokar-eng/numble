@@ -58,12 +58,12 @@ function medalOf(i) { return ["🥇","🥈","🥉"][i] ?? ""; }
 // ── Tier system ───────────────────────────────────────────────────────────────
 
 const TIERS = [
-  { max: 100, name: "Barely a Splash",  desc: "Just getting your feet wet.",       color: "#9090b0" },
-  { max: 250, name: "Wading In",        desc: "You're ankle-deep.",                color: "#22d3a0" },
-  { max: 400, name: "Below the Surface",desc: "A solid dive.",                     color: "#6c63ff" },
-  { max: 549, name: "Deep Cut",         desc: "Seriously close.",                  color: "#8b5cf6" },
-  { max: 699, name: "Trench Dweller",   desc: "One in a Numble.",                  color: "#fbbf24" },
-  { max: 700, name: "PERFECT",          desc: "Flawless. Absurd. Respect.",        color: "#ef4444" },
+  { max: 100, name: "Still on the Launchpad", desc: "Barely a spark.",            color: "#9090b0" },
+  { max: 250, name: "Breaking Atmosphere",    desc: "Picking up speed.",           color: "#22d3a0" },
+  { max: 400, name: "Low Earth Orbit",        desc: "Houston, we have lift.",      color: "#6c63ff" },
+  { max: 549, name: "Deep Space Drift",       desc: "Far from home.",              color: "#8b5cf6" },
+  { max: 699, name: "Event Horizon",          desc: "One in a Numble.",            color: "#fbbf24" },
+  { max: 700, name: "PERFECT ORBIT",          desc: "Flawless. Beyond the stars.", color: "#ef4444" },
 ];
 
 function getTier(score) {
@@ -92,7 +92,7 @@ function drawResultCard(canvas, date, totalScore, breakdown, streak) {
   ctx.font = "bold 26px system-ui, sans-serif";
   ctx.fillStyle = "#f0f0f8";
   ctx.textAlign = "left";
-  ctx.fillText("NUMBLE 🎯", 36, 54);
+  ctx.fillText("NUMBLE 🚀", 36, 54);
   ctx.font = "15px system-ui, sans-serif";
   ctx.fillStyle = "#9090b0";
   ctx.textAlign = "right";
@@ -216,58 +216,95 @@ function BellCurve({ distribution, myScore }) {
   );
 }
 
-// ── Dive log ──────────────────────────────────────────────────────────────────
+// ── Altitude meter (replaces Dive Log) ───────────────────────────────────────
 
-function DiveLog({ breakdown }) {
-  const W = 300, H = 160;
-  const PAD_LEFT = 28, PAD_TOP = 8, PAD_BOT = 24;
-  const innerH = H - PAD_TOP - PAD_BOT;
+const ALTITUDE_ZONES = [
+  { label: "LAUNCHPAD 🌍",  pct: 0   },
+  { label: "ORBIT 🛸",      pct: 0.35 },
+  { label: "MOON 🌙",       pct: 0.57 },
+  { label: "STARS ⭐",      pct: 0.78 },
+  { label: "DEEP SPACE 🌌", pct: 1   },
+];
 
-  const positions = breakdown.map((b, i) => {
-    const x = PAD_LEFT + i * ((W - PAD_LEFT - 10) / 6);
-    const y = b.pts === 0
-      ? PAD_TOP + 6
-      : PAD_TOP + innerH - Math.round((b.pts / 100) * innerH);
-    return { x, y, pts: b.pts, miss: b.pts === 0 };
-  });
+function AltitudeMeter({ breakdown }) {
+  const W = 300, H = 180;
+  const BAR_X = W - 48, BAR_W = 12;
+  const TOP = 12, BOT = 20;
+  const barH = H - TOP - BOT;
+
+  const totalPts = breakdown.reduce((s, b) => s + b.pts, 0);
+  const pct = Math.min(1, totalPts / MAX_SCORE);
+  const rocketY = TOP + barH - pct * barH;
+
+  // Random star positions (deterministic from breakdown hash)
+  const stars = breakdown.flatMap((b, i) => [
+    { x: 15 + (i * 41 + 7) % (BAR_X - 30), y: 10 + (b.pts * 7 + i * 31) % (H - 20), r: ((i + b.pts) % 2 === 0) ? 1.2 : 0.8 },
+    { x: 20 + (i * 73 + 19) % (BAR_X - 30), y: 15 + (b.pts * 13 + i * 17) % (H - 30), r: 0.7 },
+  ]);
 
   return (
     <div className="dive-log-wrap">
       <div className="dive-log-header">
-        <span>DIVE LOG</span>
-        <span className="dive-log-sub">DEEPER = MORE ACCURATE</span>
+        <span>ALTITUDE LOG</span>
+        <span className="dive-log-sub">HIGHER = MORE ACCURATE</span>
       </div>
       <svg width="100%" viewBox={`0 0 ${W} ${H}`} style={{ overflow: "visible" }}>
         <defs>
-          <linearGradient id="oceanGrad" x1="0" y1="0" x2="0" y2="1">
-            <stop offset="0%" stopColor="#0d1b2a" />
-            <stop offset="100%" stopColor="#050e1a" />
+          <linearGradient id="spaceGrad" x1="0" y1="0" x2="0" y2="1">
+            <stop offset="0%" stopColor="#c084fc" />
+            <stop offset="50%" stopColor="#6c63ff" />
+            <stop offset="100%" stopColor="#22d3a0" />
+          </linearGradient>
+          <linearGradient id="bgSpaceGrad" x1="0" y1="0" x2="0" y2="1">
+            <stop offset="0%" stopColor="#03030e" />
+            <stop offset="85%" stopColor="#06091a" />
+            <stop offset="100%" stopColor="#0a1a10" />
           </linearGradient>
         </defs>
-        <rect x={PAD_LEFT - 4} y={PAD_TOP} width={W - PAD_LEFT + 4} height={innerH} rx="6" fill="url(#oceanGrad)" />
-        {[0, 25, 50, 75, 100].map(val => {
-          const y = PAD_TOP + (val / 100) * innerH;
+        {/* Background */}
+        <rect x="0" y="0" width={BAR_X - 8} height={H} rx="6" fill="url(#bgSpaceGrad)" />
+        {/* Stars */}
+        {stars.map((s, i) => (
+          <circle key={i} cx={s.x} cy={s.y} r={s.r} fill="white" opacity={0.5 + (i % 3) * 0.15} />
+        ))}
+        {/* Altitude bar track */}
+        <rect x={BAR_X} y={TOP} width={BAR_W} height={barH} rx="4" fill="#1a1a2e" />
+        {/* Altitude bar fill */}
+        {pct > 0 && (
+          <rect x={BAR_X} y={rocketY} width={BAR_W} height={pct * barH} rx="4" fill="url(#spaceGrad)" />
+        )}
+        {/* Zone lines */}
+        {ALTITUDE_ZONES.map(z => {
+          const y = TOP + barH - z.pct * barH;
           return (
-            <g key={val}>
-              <line x1={PAD_LEFT - 4} y1={y} x2={W} y2={y} stroke="#0f2035" strokeWidth="1" />
-              <text x={PAD_LEFT - 6} y={y + 4} textAnchor="end" fontSize="8" fill="#2a4a6a">{-val}</text>
+            <line key={z.label} x1={BAR_X - 4} y1={y} x2={BAR_X + BAR_W + 4} y2={y}
+              stroke="#2a2a4a" strokeWidth="1" />
+          );
+        })}
+        {/* Zone labels */}
+        {ALTITUDE_ZONES.map(z => {
+          const y = TOP + barH - z.pct * barH;
+          return (
+            <text key={z.label} x={BAR_X - 8} y={y + 4} textAnchor="end"
+              fontSize="8" fill="#4a4a7a">{z.label}</text>
+          );
+        })}
+        {/* Rocket at score position */}
+        <text x={BAR_X + BAR_W / 2} y={rocketY - 2} textAnchor="middle" fontSize="18">🚀</text>
+        {/* Q answers as orbit dots */}
+        {breakdown.map((b, i) => {
+          const qX = 18 + i * 36;
+          const qY = H - 8;
+          const color = b.pts >= 70 ? "#22d3a0" : b.pts >= 30 ? "#fbbf24" : b.pts > 0 ? "#a855f7" : "#4a4a6a";
+          const dotY = H - 8 - (b.pts / 100) * (H - 32);
+          return (
+            <g key={i}>
+              <line x1={qX} y1={H - 8} x2={qX} y2={dotY + 5} stroke={color} strokeWidth="1" strokeDasharray="2,2" opacity="0.5" />
+              <circle cx={qX} cy={dotY} r="5" fill={color} opacity="0.85" />
+              <text x={qX} y={qY + 1} textAnchor="middle" fontSize="8" fill="#4a4a6a">{i + 1}</text>
             </g>
           );
         })}
-        {positions.map((pos, i) => (
-          <g key={i}>
-            {!pos.miss && (
-              <line x1={pos.x} y1={PAD_TOP + 2} x2={pos.x} y2={pos.y - 8}
-                stroke="#0a3a5a" strokeWidth="1" strokeDasharray="3,2" />
-            )}
-            <text x={pos.x} y={pos.y + 6} textAnchor="middle" fontSize="15" style={{ userSelect: "none" }}>
-              {pos.miss ? "🪸" : pos.pts >= 70 ? "🐟" : pos.pts >= 30 ? "🐠" : "🐡"}
-            </text>
-          </g>
-        ))}
-        {positions.map((pos, i) => (
-          <text key={i} x={pos.x} y={H} textAnchor="middle" fontSize="9" fill="#2a4a6a">{i + 1}</text>
-        ))}
       </svg>
     </div>
   );
@@ -289,7 +326,7 @@ function TopNav({ onMulti, onArchive, onPractice, onMenuOpen }) {
   return (
     <div className="daily-top-nav">
       <button type="button" className="hamburger-btn" onClick={onMenuOpen}>☰</button>
-      <div className="daily-nav-logo">🎯 <span>NUMBLE</span></div>
+      <div className="daily-nav-logo">🚀 <span>NUMBLE</span></div>
       <div className="daily-nav-actions">
         <SoundToggle />
         {onPractice && (
@@ -380,7 +417,7 @@ function ResultsView({ results, distribution, stats, newAchievements, leaderboar
       )}
 
       {/* Dive number + score */}
-      <div className="results-dive-num">DIVE #{diveNum} COMPLETE</div>
+      <div className="results-dive-num">MISSION #{diveNum} COMPLETE</div>
       <div className="results-hero">
         <div className="results-big-score">{totalScore}</div>
         <div className="results-score-sub">{todayStr()} · {pct}%</div>
@@ -408,9 +445,9 @@ function ResultsView({ results, distribution, stats, newAchievements, leaderboar
       {/* Bell curve + countdown */}
       <BellCurve distribution={distribution} myScore={totalScore} />
 
-      {/* THE BEARING — tier display */}
+      {/* ALTITUDE RATING — tier display */}
       <div className="bearing-wrap">
-        <div className="bearing-label">THE BEARING</div>
+        <div className="bearing-label">ALTITUDE RATING</div>
         {TIERS.map((t, i) => {
           const prevMax = i === 0 ? -1 : TIERS[i - 1].max;
           const isActive = totalScore > prevMax && totalScore <= t.max;
@@ -428,7 +465,7 @@ function ResultsView({ results, distribution, stats, newAchievements, leaderboar
       {/* Logbook stats */}
       {stats && stats.gamesPlayed > 0 && (
         <div className="logbook-row">
-          <span>LOGBOOK</span>
+          <span>MISSION LOG</span>
           <span>STREAK {stats.currentStreak}</span>
           <span>·</span>
           <span>PLAYED {stats.gamesPlayed}</span>
@@ -440,7 +477,7 @@ function ResultsView({ results, distribution, stats, newAchievements, leaderboar
       )}
 
       {/* Dive log */}
-      <DiveLog breakdown={breakdown} />
+      <AltitudeMeter breakdown={breakdown} />
 
       {/* Level progress */}
       {stats && (
@@ -472,10 +509,10 @@ function ResultsView({ results, distribution, stats, newAchievements, leaderboar
       </div>
       <button type="button" className="btn-tweet-row" onClick={handleTwitter}>𝕏 TWEET YOUR RESULT</button>
 
-      {/* Keep diving — free for everyone */}
+      {/* Keep orbiting — free for everyone */}
       {onPractice && (
         <button type="button" className="btn-keep-diving" onClick={onPractice}>
-          KEEP DIVING ∞
+          KEEP ORBITING ∞
         </button>
       )}
 
@@ -745,8 +782,8 @@ export default function DailyScreen({ onMulti, onArchive, onPractice, onMenuOpen
     const creature = getCreature(introStats.currentStreak ?? 0);
     return (
       <div className="daily-intro-screen">
-        {/* Sky section */}
-        <div className="intro-sky">
+        {/* Deep space section — top */}
+        <div className="intro-cosmos">
           <div className="intro-nav">
             <button type="button" className="hamburger-btn" onClick={onMenuOpen}>☰</button>
             <div className="intro-nav-controls">
@@ -754,22 +791,22 @@ export default function DailyScreen({ onMulti, onArchive, onPractice, onMenuOpen
             </div>
           </div>
           <div className="intro-title-block">
-            <div className="intro-logo-row">🎯</div>
+            <div className="intro-logo-row">🚀</div>
             <h1 className="intro-title">NUMBLE</h1>
-            <div className="intro-tagline">THE DAILY DIVE</div>
-            <p className="intro-rules-text">7 prompts · 15 seconds each · closer answers dive deeper</p>
+            <div className="intro-tagline">THE DAILY LAUNCH</div>
+            <p className="intro-rules-text">7 prompts · 15 seconds each · closer answers launch higher</p>
           </div>
           <details className="how-to-play-details">
             <summary>▶ HOW TO PLAY</summary>
-            <p>A number question appears. You have 15 seconds to guess. The closer you are, the more points you earn — up to 100 per question. After all 7, see how you stacked up versus everyone else today.</p>
+            <p>A number question appears. You have 15 seconds to guess. The closer you are, the higher you launch — up to 100 points per question. After all 7, see how far into space you made it.</p>
           </details>
         </div>
 
-        {/* Horizon */}
-        <div className="intro-horizon" />
+        {/* Atmosphere — the glow between space and Earth */}
+        <div className="intro-atmosphere" />
 
-        {/* Ocean section */}
-        <div className="intro-ocean">
+        {/* Launch platform — bottom, Earth-side */}
+        <div className="intro-launchpad">
           {/* Multiplayer promo */}
           <div className="intro-multi-card" onClick={onMulti}>
             <div className="intro-multi-info">
@@ -795,19 +832,19 @@ export default function DailyScreen({ onMulti, onArchive, onPractice, onMenuOpen
 
           {/* Main CTA */}
           <button type="button" className="btn-begin-descent" onClick={startGame}>
-            ▼ &nbsp;BEGIN DESCENT&nbsp; ▼
+            ▲ &nbsp;INITIATE LAUNCH&nbsp; ▲
           </button>
 
           {/* Bottom strip */}
           <div className="intro-bottom-strip">
             <div className="intro-dive-info">
-              DIVE #{getDiveNumber()} · {creature.emoji} {introStats.currentStreak > 0 ? `STREAK ${introStats.currentStreak}` : "START STREAK"}
+              MISSION #{getDiveNumber()} · {creature.emoji} {introStats.currentStreak > 0 ? `STREAK ${introStats.currentStreak}` : "START STREAK"}
             </div>
             <div className="intro-bottom-tabs">
               {onArchive ? (
-                <button type="button" className="intro-tab-btn" onClick={onArchive}>ARCHIVE ↺</button>
+                <button type="button" className="intro-tab-btn" onClick={onArchive}>ARCHIVE 📡</button>
               ) : (
-                <span className="intro-tab-disabled">ARCHIVE ↺</span>
+                <span className="intro-tab-disabled">ARCHIVE 📡</span>
               )}
               <span className="intro-tab-disabled">THEMED PACKS</span>
               {onPractice && (

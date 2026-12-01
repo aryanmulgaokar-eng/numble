@@ -2313,7 +2313,7 @@ ul { list-style: none; }
 .nav-merch-sub { font-size: 11px; color: var(--text2); }
 .nav-merch-arrow { margin-left: auto; color: var(--text2); font-size: 14px; }
 
-/* ── Krillion-style intro screen ── */
+/* ── Space-themed intro screen ── */
 .daily-intro-screen {
   min-height: 100dvh;
   display: flex;
@@ -2321,14 +2321,17 @@ ul { list-style: none; }
   overflow-x: hidden;
 }
 
-.intro-sky {
-  background: linear-gradient(to bottom,
-    #7ec8e3 0%,
-    #a8d9ef 25%,
-    #c8e9f8 42%,
-    #7a9fb0 58%,
-    #3a5a68 72%
-  );
+/* Deep cosmos at top — stars, nebula, darkness */
+.intro-cosmos {
+  background:
+    radial-gradient(circle, rgba(255,255,255,0.85) 1px, transparent 1px) 7px 23px / 73px 71px,
+    radial-gradient(circle, rgba(255,255,255,0.65) 1px, transparent 1px) 38px 61px / 97px 89px,
+    radial-gradient(circle, rgba(255,255,255,0.45) 1px, transparent 1px) 65px 11px / 61px 83px,
+    radial-gradient(circle, rgba(255,255,255,0.75) 1px, transparent 1px) 88px 48px / 113px 107px,
+    radial-gradient(circle, rgba(200,180,255,0.5) 1px, transparent 1px) 15px 77px / 54px 93px,
+    radial-gradient(ellipse at 15% 25%, rgba(120,40,200,0.28) 0%, transparent 55%),
+    radial-gradient(ellipse at 85% 65%, rgba(40,10,160,0.22) 0%, transparent 55%),
+    linear-gradient(to bottom, #030310 0%, #060620 60%, #0a0828 100%);
   padding: 16px 20px 36px;
   flex-shrink: 0;
 }
@@ -2363,15 +2366,15 @@ ul { list-style: none; }
   letter-spacing: 6px;
   color: #fff;
   text-shadow:
-    -2px 0 rgba(255,120,120,0.55),
-    2px 0 rgba(0,210,255,0.55),
-    0 2px 20px rgba(255,255,255,0.25);
+    -2px 0 rgba(168,85,247,0.6),
+    2px 0 rgba(34,211,160,0.5),
+    0 0 30px rgba(168,85,247,0.3);
   margin-bottom: 6px;
   line-height: 1;
 }
 
 .intro-tagline {
-  color: #22d3a0;
+  color: #a855f7;
   font-size: clamp(13px, 3.5vw, 17px);
   letter-spacing: 6px;
   font-weight: 700;
@@ -2380,19 +2383,19 @@ ul { list-style: none; }
 }
 
 .intro-rules-text {
-  color: rgba(255,255,255,0.72);
+  color: rgba(255,255,255,0.65);
   font-size: 13px;
   letter-spacing: 1px;
 }
 
 .how-to-play-details {
   margin-top: 10px;
-  color: rgba(255,255,255,0.65);
+  color: rgba(255,255,255,0.6);
   font-size: 12px;
 }
 .how-to-play-details summary {
   cursor: pointer;
-  color: rgba(255,255,255,0.75);
+  color: rgba(168,85,247,0.85);
   letter-spacing: 1px;
   font-size: 12px;
   user-select: none;
@@ -2403,14 +2406,21 @@ ul { list-style: none; }
   padding: 0 4px;
 }
 
-.intro-horizon {
+/* Atmosphere — the blue-green glow of Earth's edge */
+.intro-atmosphere {
   height: 56px;
-  background: linear-gradient(to bottom, #2a3d47, #0c111a);
+  background: linear-gradient(to bottom,
+    #0a0828 0%,
+    #0d1f3d 35%,
+    #0e3540 65%,
+    #0a3028 100%
+  );
   flex-shrink: 0;
 }
 
-.intro-ocean {
-  background: linear-gradient(to bottom, #0c111a 0%, #080c14 100%);
+/* Launch platform — Earth's surface, warm and green */
+.intro-launchpad {
+  background: linear-gradient(to bottom, #0a3028 0%, #061812 20%, #040d0a 100%);
   flex: 1;
   display: flex;
   flex-direction: column;
@@ -2422,7 +2432,7 @@ ul { list-style: none; }
 .intro-multi-card {
   width: 100%;
   max-width: 480px;
-  border: 1.5px solid rgba(34, 211, 160, 0.4);
+  border: 1.5px solid rgba(168, 85, 247, 0.4);
   border-radius: 10px;
   padding: 14px 18px;
   display: flex;
@@ -2432,12 +2442,12 @@ ul { list-style: none; }
   cursor: pointer;
   transition: border-color 0.2s, background 0.2s;
 }
-.intro-multi-card:hover { border-color: #22d3a0; background: rgba(34,211,160,0.07); }
+.intro-multi-card:hover { border-color: #a855f7; background: rgba(168,85,247,0.07); }
 
 .intro-multi-badge {
   font-size: 9px;
   letter-spacing: 1.5px;
-  color: #22d3a0;
+  color: #a855f7;
   font-weight: 700;
   margin-bottom: 3px;
 }
@@ -2446,7 +2456,7 @@ ul { list-style: none; }
 .intro-multi-cta {
   font-size: 12px;
   font-weight: 700;
-  color: #22d3a0;
+  color: #a855f7;
   letter-spacing: 1px;
   white-space: nowrap;
 }
@@ -2473,19 +2483,21 @@ ul { list-style: none; }
   max-width: 480px;
   padding: 20px 16px;
   background: transparent;
-  border: 2px solid #22d3a0;
-  color: #22d3a0;
+  border: 2px solid #a855f7;
+  color: #a855f7;
   font-size: clamp(16px, 4vw, 20px);
   font-weight: 800;
   letter-spacing: 4px;
   border-radius: 8px;
   cursor: pointer;
-  transition: background 0.2s, color 0.2s, transform 0.1s;
+  transition: background 0.2s, color 0.2s, box-shadow 0.2s, transform 0.1s;
   font-family: var(--font-heading);
+  box-shadow: 0 0 20px rgba(168,85,247,0.2);
 }
 .btn-begin-descent:hover {
-  background: #22d3a0;
-  color: #000;
+  background: #a855f7;
+  color: #fff;
+  box-shadow: 0 0 32px rgba(168,85,247,0.5);
   transform: translateY(-1px);
 }
 .btn-begin-descent:active { transform: translateY(0); }
@@ -2516,9 +2528,9 @@ ul { list-style: none; }
 }
 
 .intro-tab-btn {
-  color: #22d3a0;
+  color: #a855f7;
   background: none;
-  border: 1px solid rgba(34,211,160,0.35);
+  border: 1px solid rgba(168,85,247,0.35);
   border-radius: 5px;
   font-size: 10px;
   font-weight: 700;
@@ -2528,7 +2540,7 @@ ul { list-style: none; }
   transition: background 0.15s, border-color 0.15s;
   font-family: var(--font-heading);
 }
-.intro-tab-btn:hover { background: rgba(34,211,160,0.1); border-color: #22d3a0; }
+.intro-tab-btn:hover { background: rgba(168,85,247,0.12); border-color: #a855f7; }
 .intro-tab-disabled {
   color: var(--text2);
   font-size: 10px;

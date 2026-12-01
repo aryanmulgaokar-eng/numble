@@ -3,7 +3,7 @@ import { getStats, getLevel, getAverageScore } from "../gameData";
 const MERCH_URL = "https://numble.myshopify.com";
 
 const NAV_TILES = [
-  { id: "daily",    icon: "↓",  label: "DAILY DIVE",    primary: true },
+  { id: "daily",    icon: "🚀", label: "DAILY LAUNCH",  primary: true },
   { id: "practice", icon: "∞",  label: "UNLIMITED" },
   { id: "multi",    icon: "🎮", label: "MULTIPLAYER" },
   { id: "archive",  icon: "↺",  label: "ARCHIVE" },
@@ -26,7 +26,7 @@ export default function NavMenu({ currentMode, onNavigate, onClose }) {
 
         {/* Header */}
         <div className="nav-panel-header">
-          <div className="nav-panel-logo">🎯 NUMBLE</div>
+          <div className="nav-panel-logo">🚀 NUMBLE</div>
           <button type="button" className="nav-close-btn" onClick={onClose}>✕</button>
         </div>
 

@@ -12,7 +12,7 @@ export default function ProfileScreen({ onBack }) {
     <div className="profile-screen">
       <div className="profile-top-nav">
         <button className="profile-back-btn" onClick={onBack}>← Back</button>
-        <div className="profile-nav-title">MY NUMBLE</div>
+        <div className="profile-nav-title">🚀 MY NUMBLE</div>
         <div />
       </div>
 
@@ -60,7 +60,7 @@ export default function ProfileScreen({ onBack }) {
       </div>
 
       {/* Creature gallery */}
-      <div className="profile-section-label">CREATURE LOG</div>
+      <div className="profile-section-label">EXPLORER REGISTRY</div>
       <div className="creature-gallery">
         {CREATURES.map(c => {
           const owned = (stats.currentStreak ?? 0) >= c.streak || (stats.bestStreak ?? 0) >= c.streak;

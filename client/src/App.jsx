@@ -10,6 +10,7 @@ import QuestionScreen from "./screens/QuestionScreen";
 import RevealScreen from "./screens/RevealScreen";
 import FinalScreen from "./screens/FinalScreen";
 import NavMenu from "./components/NavMenu";
+import SpaceBackground from "./components/SpaceBackground";
 
 // ── Feature flag: flip to true when launching Pro tier ($4.99/mo) ────────────
 const PRO_ENABLED = false;
@@ -67,6 +68,7 @@ function GameRouter() {
 export default function App() {
   return (
     <GameProvider>
+      <SpaceBackground />
       <GameRouter />
     </GameProvider>
   );

@@ -1,0 +1,10 @@
+{
+  "name": "Numble",
+  "short_name": "Numble",
+  "description": "The Daily Number Launch — 7 prompts, 15 seconds each",
+  "start_url": "/",
+  "display": "standalone",
+  "background_color": "#04040f",
+  "theme_color": "#04040f",
+  "orientation": "portrait"
+}

@@ -25,6 +25,7 @@
 html {
   font-size: 16px;
   background: #04040f; /* fallback when canvas hasn't painted yet */
+  overscroll-behavior: none;
 }
 body {
   font-family: var(--font-body);
@@ -32,9 +33,23 @@ body {
   color: var(--text);
   min-height: 100dvh;
   -webkit-font-smoothing: antialiased;
+  overscroll-behavior: none;
+  -webkit-overflow-scrolling: touch;
 }
-button { font-family: inherit; cursor: pointer; border: none; outline: none; }
-input { font-family: inherit; outline: none; border: none; }
+button {
+  font-family: inherit;
+  cursor: pointer;
+  border: none;
+  outline: none;
+  -webkit-tap-highlight-color: transparent;
+  touch-action: manipulation;
+}
+input {
+  font-family: inherit;
+  outline: none;
+  border: none;
+  -webkit-tap-highlight-color: transparent;
+}
 ul { list-style: none; }
 
 /* ── Layout ── */
@@ -891,8 +906,11 @@ ul { list-style: none; }
 .skip-btn {
   background: transparent;
   color: var(--text2);
-  font-size: 0.82rem;
-  padding: 6px;
+  font-size: 0.88rem;
+  padding: 10px 20px;
+  min-height: 44px;
+  display: inline-flex;
+  align-items: center;
   transition: color 0.15s;
 }
 .skip-btn:hover { color: var(--danger); }
@@ -1517,6 +1535,14 @@ ul { list-style: none; }
   .avatar-option { width: 36px; height: 36px; font-size: 1.1rem; }
   .share-buttons { flex-direction: column; }
   .result-card-canvas { max-width: 100%; }
+  .cta-secondary-row { flex-direction: column; }
+  .bearing-row { grid-template-columns: 68px 1fr auto; font-size: 0.74rem; }
+}
+
+@media (max-width: 360px) {
+  .profile-stats-grid { grid-template-columns: repeat(2, 1fr); }
+  .creature-gallery { grid-template-columns: 1fr 1fr; }
+  .intro-title { font-size: 40px; letter-spacing: 4px; }
 }
 
 /* ── Pro nav buttons ── */
@@ -2141,9 +2167,10 @@ ul { list-style: none; }
   border: 1px solid var(--border);
   border-radius: 8px;
   color: var(--text);
-  padding: 10px 12px;
-  font-size: 0.85rem;
+  padding: 12px;
+  font-size: 16px;
   font-family: var(--font-body);
+  min-height: 44px;
 }
 .suggest-input:focus { outline: none; border-color: var(--accent); }
 .suggest-btn {
@@ -2151,12 +2178,13 @@ ul { list-style: none; }
   border: 1px solid var(--border);
   border-radius: 8px;
   color: var(--text);
-  padding: 10px 14px;
-  font-size: 0.8rem;
+  padding: 12px 16px;
+  font-size: 0.85rem;
   font-weight: 700;
   letter-spacing: 0.06em;
   cursor: pointer;
   white-space: nowrap;
+  min-height: 44px;
   transition: background 0.15s;
 }
 .suggest-btn:hover:not(:disabled) { background: var(--bg2); border-color: var(--accent); }
@@ -2168,10 +2196,15 @@ ul { list-style: none; }
   color: #fff;
   border: none;
   border-radius: 8px;
-  padding: 8px 13px;
+  padding: 10px 14px;
   font-size: 18px;
   cursor: pointer;
   line-height: 1;
+  min-height: 44px;
+  min-width: 44px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
   transition: background 0.15s;
 }
 .hamburger-btn:hover { background: rgba(0,0,0,0.55); }
@@ -2181,9 +2214,14 @@ ul { list-style: none; }
   color: var(--text);
   border: none;
   border-radius: 8px;
-  padding: 6px 10px;
+  padding: 10px;
   font-size: 16px;
   cursor: pointer;
+  min-height: 44px;
+  min-width: 44px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
   transition: background 0.15s;
 }
 .nav-icon-btn:hover { background: rgba(255,255,255,0.18); }
@@ -2229,10 +2267,15 @@ ul { list-style: none; }
   background: rgba(255,255,255,0.08);
   border: none;
   border-radius: 8px;
-  padding: 6px 11px;
+  padding: 10px 12px;
   color: var(--text);
   font-size: 15px;
   cursor: pointer;
+  min-height: 44px;
+  min-width: 44px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
   transition: background 0.15s;
 }
 .nav-close-btn:hover { background: rgba(255,255,255,0.15); }
@@ -2474,8 +2517,8 @@ ul { list-style: none; }
   border: 1px solid rgba(255,255,255,0.12);
   border-radius: 8px;
   color: var(--text);
-  padding: 11px 14px;
-  font-size: 14px;
+  padding: 14px;
+  font-size: 16px;
   font-family: var(--font-body);
 }
 .intro-name-input:focus { outline: none; border-color: var(--accent); }
@@ -2535,20 +2578,26 @@ ul { list-style: none; }
   background: none;
   border: 1px solid rgba(168,85,247,0.35);
   border-radius: 5px;
-  font-size: 10px;
+  font-size: 11px;
   font-weight: 700;
   letter-spacing: 0.8px;
   cursor: pointer;
-  padding: 5px 9px;
+  padding: 10px 12px;
+  min-height: 44px;
+  display: inline-flex;
+  align-items: center;
   transition: background 0.15s, border-color 0.15s;
   font-family: var(--font-heading);
 }
 .intro-tab-btn:hover { background: rgba(168,85,247,0.12); border-color: #a855f7; }
 .intro-tab-disabled {
   color: var(--text2);
-  font-size: 10px;
+  font-size: 11px;
   letter-spacing: 0.8px;
-  padding: 5px 9px;
+  padding: 10px 12px;
+  min-height: 44px;
+  display: inline-flex;
+  align-items: center;
   opacity: 0.45;
   font-family: var(--font-heading);
   font-weight: 700;
@@ -2581,6 +2630,11 @@ ul { list-style: none; }
   font-size: 14px;
   cursor: pointer;
   font-weight: 600;
+  min-height: 44px;
+  min-width: 44px;
+  display: inline-flex;
+  align-items: center;
+  padding: 10px 0;
 }
 
 .profile-nav-title {
@@ -2743,4 +2797,38 @@ ul { list-style: none; }
 }
 .profile-history-bar { height: 100%; background: var(--accent); border-radius: 3px; }
 .profile-history-score { font-size: 12px; font-weight: 700; width: 32px; text-align: right; }
+
+/* ── Safe-area insets (notched/dynamic-island phones) ── */
+.intro-cosmos {
+  padding-top: calc(16px + env(safe-area-inset-top, 0px));
+}
+.daily-top-nav {
+  padding-top: env(safe-area-inset-top, 0px);
+}
+.profile-top-nav {
+  padding-top: calc(16px + env(safe-area-inset-top, 0px));
+  padding-bottom: 16px;
+}
+.nav-panel {
+  padding-top: calc(20px + env(safe-area-inset-top, 0px));
+  padding-bottom: calc(24px + env(safe-area-inset-bottom, 0px));
+}
+.screen {
+  padding-bottom: calc(48px + env(safe-area-inset-bottom, 0px));
+}
+.intro-launchpad {
+  padding-bottom: calc(24px + env(safe-area-inset-bottom, 0px));
+}
+
+/* ── iOS: prevent zoom on all inputs ── */
+input, textarea, select {
+  font-size: max(16px, 1em);
+}
+/* Override for large display inputs that should stay large */
+.answer-field input {
+  font-size: max(16px, 1.5rem);
+}
+.field-label input {
+  font-size: 16px;
+}
 

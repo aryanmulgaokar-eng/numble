@@ -24,6 +24,23 @@ function createRoom(hostSocketId, hostName) {
     roundScores: {},
     phaseDeadline: null,
     phaseTimer: null,
+    // Game mode
+    gameMode: "standard",
+    // Lives-based modes (bomb, reaction, chain)
+    lives: {},
+    eliminated: [],
+    // Bomb mode
+    bombHolder: null,
+    bombFuse: 0,
+    bombExploded: false,
+    // Reaction mode
+    zappedPlayers: [],
+    // Chain mode
+    chainHolder: null,
+    chainPlayerOrder: [],
+    chainPreviousAnswer: null,
+    chainRevealPrevAnswer: null,
+    chainHLChoices: {},
   };
   rooms.set(code, room);
   return room;

@@ -32,8 +32,11 @@ export function GameProvider({ children }) {
     createRoom: (playerName, emoji) => socket.emit("create_room", { playerName, emoji }),
     joinRoom: (roomCode, playerName, emoji) => socket.emit("join_room", { roomCode, playerName, emoji }),
     setRounds: (n) => socket.emit("set_rounds", { totalRounds: n }),
+    setGameMode: (mode) => socket.emit("set_game_mode", { mode }),
     startGame: () => socket.emit("start_game"),
     submitAnswer: (answer) => socket.emit("submit_answer", { answer }),
+    submitChainAnswer: (answer, hl) => socket.emit("submit_answer", { answer, hl }),
+    submitChainHL: (hl) => socket.emit("submit_answer", { hl }),
     nextRound: () => socket.emit("next_round"),
     playAgain: () => socket.emit("play_again"),
   };

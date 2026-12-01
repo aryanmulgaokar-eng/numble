@@ -6,8 +6,35 @@ function copyCode(code) {
   navigator.clipboard?.writeText(url).catch(() => {});
 }
 
+const GAME_MODES = [
+  {
+    id: "standard",
+    icon: "⭐",
+    name: "Standard",
+    desc: "Everyone answers, highest score wins",
+  },
+  {
+    id: "bomb",
+    icon: "💣",
+    name: "Numble Bomb",
+    desc: "Hot potato — answer before it explodes! 3 lives",
+  },
+  {
+    id: "reaction",
+    icon: "⚡",
+    name: "Chain Reaction",
+    desc: "Everyone answers — lowest score gets zapped. 3 lives",
+  },
+  {
+    id: "chain",
+    icon: "🔗",
+    name: "Cosmic Chain",
+    desc: "Predict Higher or Lower + answer it. 3 lives",
+  },
+];
+
 export default function LobbyScreen() {
-  const { room, selfId, setRounds, startGame, error } = useGame();
+  const { room, selfId, setRounds, setGameMode, startGame, error } = useGame();
   const isHost = selfId === room.hostId;
   const [copied, setCopied] = useState(false);
 
@@ -45,6 +72,28 @@ export default function LobbyScreen() {
             </li>
           ))}
         </ul>
+      </div>
+
+      <div className="card">
+        <h2 className="card-title">Game Mode</h2>
+        <div className="mode-grid">
+          {GAME_MODES.map((m) => {
+            const active = (room.gameMode || "standard") === m.id;
+            return (
+              <button
+                key={m.id}
+                type="button"
+                className={`mode-tile${active ? " active" : ""}`}
+                onClick={isHost ? () => setGameMode(m.id) : undefined}
+                disabled={!isHost}
+              >
+                <span className="mode-tile-icon">{m.icon}</span>
+                <span className="mode-tile-name">{m.name}</span>
+                <span className="mode-tile-desc">{m.desc}</span>
+              </button>
+            );
+          })}
+        </div>
       </div>
 
       {isHost && (

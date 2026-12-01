@@ -30,7 +30,14 @@ export default function QuestionScreen() {
   const isGenerating = room.phase === "GENERATING";
   const myPlayer = room.players.find((p) => p.id === selfId);
   const alreadySubmitted = myPlayer?.submitted || submitted;
-  const submittedCount = room.players.filter((p) => p.submitted).length;
+  const isEliminated = (room.eliminated || []).includes(selfId);
+
+  // For life-based modes, show tally among active players only
+  const eliminated = room.eliminated || [];
+  const activePlayers = room.players.filter(p => !eliminated.includes(p.id));
+  const isLifeMode = !!room.gameMode && room.gameMode !== "standard";
+  const tallyGroup = isLifeMode ? activePlayers : room.players;
+  const submittedCount = tallyGroup.filter((p) => p.submitted).length;
 
   useEffect(() => {
     // Reset local state each new question
@@ -82,16 +89,21 @@ export default function QuestionScreen() {
       </div>
 
       <div className="submit-tally">
-        {submittedCount}/{room.players.length} answered
+        {submittedCount}/{tallyGroup.length} answered
       </div>
 
-      {alreadySubmitted ? (
+      {isEliminated ? (
+        <div className="eliminated-watch">
+          <span className="eliminated-icon">💀</span>
+          <p>You were eliminated — watching this round</p>
+        </div>
+      ) : alreadySubmitted ? (
         <div className="submitted-state">
           <div className="submitted-icon">✓</div>
           <p className="submitted-label">Answer locked in!</p>
           <p className="submitted-sub">Waiting for others…</p>
           <ul className="answer-status-list">
-            {room.players.map((p) => (
+            {tallyGroup.map((p) => (
               <li key={p.id} className={`answer-status-row${p.submitted ? " done" : ""}`}>
                 <span>{p.submitted ? "✓" : "⏳"}</span>
                 <span>{p.emoji || ""} {p.name}{p.id === selfId ? " (you)" : ""}</span>

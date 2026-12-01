@@ -1,0 +1,142 @@
+import { useEffect, useRef, useState } from "react";
+import { useGame } from "../GameContext";
+
+function formatNum(n) {
+  if (n === null || n === undefined) return "—";
+  if (!isFinite(n)) return String(n);
+  return new Intl.NumberFormat().format(n);
+}
+
+function Lives({ count }) {
+  return (
+    <span className="lives-display">
+      {Array.from({ length: 3 }).map((_, i) => (
+        <span key={i} className={i < count ? "life-full" : "life-empty"}>
+          {i < count ? "❤️" : "🖤"}
+        </span>
+      ))}
+    </span>
+  );
+}
+
+export default function ChainRevealScreen() {
+  const { room, selfId, nextRound } = useGame();
+  const isHost = selfId === room.hostId;
+  const [revealed, setRevealed] = useState(false);
+  const revealedRef = useRef(false);
+
+  const { question, unit } = room.currentQuestion ?? {};
+  const answer = room.correctAnswer;
+  const prevAnswer = room.chainRevealPrevAnswer; // the reference used for H/L this round
+  const wasZapped = (room.zappedPlayers || []).includes(selfId);
+
+  const sorted = [...room.players]
+    .filter(p => !(room.eliminated || []).includes(p.id) || (room.roundScores?.[p.id] ?? 0) > 0)
+    .sort((a, b) => {
+      const sa = room.roundScores?.[a.id] ?? 0;
+      const sb = room.roundScores?.[b.id] ?? 0;
+      return sb - sa;
+    });
+
+  useEffect(() => {
+    if (!revealedRef.current) {
+      revealedRef.current = true;
+      setTimeout(() => setRevealed(true), 150);
+    }
+  }, []);
+
+  const isLastRound = room.roundNumber >= room.totalRounds;
+
+  return (
+    <div className="screen reveal-screen chain-reveal-screen">
+      <div className="q-header">
+        <span className="round-badge">Round {room.roundNumber} of {room.totalRounds}</span>
+        <span className="mode-badge">🔗 Cosmic Chain</span>
+      </div>
+
+      <div className="answer-reveal-card">
+        <p className="reveal-question">{question}</p>
+        <div className="correct-answer">
+          <span className="correct-label">Correct answer</span>
+          <span className="correct-value">
+            {formatNum(answer)}{unit ? ` ${unit}` : ""}
+          </span>
+        </div>
+        {prevAnswer !== null && prevAnswer !== undefined && prevAnswer !== answer && (
+          <div className="chain-direction">
+            {answer > prevAnswer
+              ? <span className="direction-higher">⬆️ Higher than last ({formatNum(prevAnswer)})</span>
+              : <span className="direction-lower">⬇️ Lower than last ({formatNum(prevAnswer)})</span>
+            }
+          </div>
+        )}
+      </div>
+
+      {wasZapped && (
+        <div className="zap-banner">
+          ⚡ Wrong prediction — you lost a life!
+        </div>
+      )}
+
+      <div className="results-list">
+        {sorted.map((p, i) => {
+          const guess = room.answers?.[p.id];
+          const pts = room.roundScores?.[p.id] ?? 0;
+          const isZapped = (room.zappedPlayers || []).includes(p.id);
+          const isHolder = p.id === room.chainHolder;
+          const hl = room.chainHLChoices?.[p.id];
+          const isSelf = p.id === selfId;
+          const lives = room.lives?.[p.id] ?? 3;
+
+          return (
+            <div
+              key={p.id}
+              className={`result-row${isSelf ? " result-self" : ""}${revealed ? " revealed" : ""}${isZapped ? " zapped-row" : ""}`}
+              style={{ animationDelay: `${i * 80}ms` }}
+            >
+              <div className="result-rank">#{i + 1}</div>
+              <div className="result-body">
+                <div className="result-top">
+                  <span className="result-name">
+                    {p.emoji && <span style={{ marginRight: "4px" }}>{p.emoji}</span>}
+                    {p.name}{isSelf ? " (you)" : ""}
+                    {isHolder && <span className="holder-tag"> 🔗</span>}
+                    {isZapped && <span className="zap-tag"> ⚡</span>}
+                  </span>
+                  <span className="result-pts">+{pts} pts</span>
+                </div>
+                <div className="result-guess-row">
+                  {isHolder && guess != null && (
+                    <span className="result-guess">
+                      {formatNum(guess)}{unit ? ` ${unit}` : ""}
+                    </span>
+                  )}
+                  {hl && (
+                    <span className={`hl-result-tag${isZapped ? " wrong" : " correct"}`}>
+                      {hl === "H" ? "⬆️ Higher" : "⬇️ Lower"} {isZapped ? "✗" : "✓"}
+                    </span>
+                  )}
+                </div>
+                <div className="result-lives-row">
+                  <Lives count={lives} />
+                </div>
+              </div>
+              <div className="result-total">
+                <span className="result-total-label">Total</span>
+                <span className="result-total-score">{p.score}</span>
+              </div>
+            </div>
+          );
+        })}
+      </div>
+
+      {isHost ? (
+        <button type="button" className="btn-primary btn-large" onClick={nextRound}>
+          {isLastRound ? "See final scores →" : "Next round →"}
+        </button>
+      ) : (
+        <p className="waiting-hint">Waiting for host to continue…</p>
+      )}
+    </div>
+  );
+}

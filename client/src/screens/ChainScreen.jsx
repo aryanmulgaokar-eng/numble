@@ -1,0 +1,219 @@
+import { useState, useEffect, useRef } from "react";
+import { useGame } from "../GameContext";
+
+function useCountdown(deadline) {
+  const [ms, setMs] = useState(deadline ? Math.max(0, deadline - Date.now()) : 0);
+  useEffect(() => {
+    if (!deadline) return;
+    const tick = () => setMs(Math.max(0, deadline - Date.now()));
+    tick();
+    const id = setInterval(tick, 200);
+    return () => clearInterval(id);
+  }, [deadline]);
+  return ms;
+}
+
+function formatNum(n) {
+  if (n === null || n === undefined) return "—";
+  if (!isFinite(n)) return String(n);
+  return new Intl.NumberFormat().format(n);
+}
+
+function Lives({ count }) {
+  return (
+    <span className="lives-display">
+      {Array.from({ length: 3 }).map((_, i) => (
+        <span key={i} className={i < count ? "life-full" : "life-empty"}>
+          {i < count ? "❤️" : "🖤"}
+        </span>
+      ))}
+    </span>
+  );
+}
+
+export default function ChainScreen() {
+  const { room, selfId, submitChainAnswer, submitChainHL } = useGame();
+  const [draft, setDraft] = useState("");
+  const [hlChoice, setHlChoice] = useState(null);
+  const [submitted, setSubmitted] = useState(false);
+  const inputRef = useRef(null);
+  const msLeft = useCountdown(room.phaseDeadline);
+  const secsLeft = Math.ceil(msLeft / 1000);
+  const pct = room.phaseDeadline ? Math.min(1, msLeft / 15000) : 1;
+
+  const isChainHolder = room.isChainHolder;
+  const chainHolderPlayer = room.players.find(p => p.id === room.chainHolder);
+  const myPlayer = room.players.find(p => p.id === selfId);
+  const alreadySubmitted = myPlayer?.submitted || submitted;
+  const isEliminated = (room.eliminated || []).includes(selfId);
+  const hasPrevious = room.chainPreviousAnswer !== null && room.chainPreviousAnswer !== undefined;
+  const myLives = room.lives?.[selfId] ?? 3;
+
+  useEffect(() => {
+    setDraft("");
+    setHlChoice(null);
+    setSubmitted(false);
+  }, [room.roundNumber]);
+
+  useEffect(() => {
+    if (isChainHolder && hlChoice && inputRef.current) {
+      inputRef.current.focus();
+    }
+  }, [hlChoice, isChainHolder]);
+
+  function handleHLSelect(hl) {
+    if (alreadySubmitted) return;
+    setHlChoice(hl);
+
+    // Non-holders submit immediately on H/L pick
+    if (!isChainHolder) {
+      submitChainHL(hl);
+      setSubmitted(true);
+    }
+  }
+
+  function handleHolderSubmit(e) {
+    e.preventDefault();
+    if (!isChainHolder || !hlChoice) return;
+    const num = Number(draft.replace(/,/g, ""));
+    if (!isFinite(num) || num < 0 || draft.trim() === "") return;
+    submitChainAnswer(num, hlChoice);
+    setSubmitted(true);
+  }
+
+  const { question, unit, hint } = room.currentQuestion ?? {};
+
+  return (
+    <div className="screen chain-screen">
+      <div className="q-header">
+        <span className="round-badge">Round {room.roundNumber} of {room.totalRounds}</span>
+        <span className={`timer-badge${secsLeft <= 5 ? " urgent" : ""}`}>
+          {secsLeft}s
+        </span>
+      </div>
+
+      <div className="timer-bar-track">
+        <div
+          className={`timer-bar-fill chain-bar${secsLeft <= 5 ? " urgent" : ""}`}
+          style={{ width: `${pct * 100}%` }}
+        />
+      </div>
+
+      <div className="chain-holder-card">
+        <div className="chain-holder-label">🔗 CHAIN HOLDER</div>
+        <div className="chain-holder-name">
+          {chainHolderPlayer?.emoji && <span>{chainHolderPlayer.emoji} </span>}
+          {chainHolderPlayer?.name ?? "?"}
+          {isChainHolder && <span className="you-tag"> (you!)</span>}
+        </div>
+        {chainHolderPlayer && (
+          <Lives count={room.lives?.[chainHolderPlayer.id] ?? 3} />
+        )}
+      </div>
+
+      {hasPrevious && (
+        <div className="chain-reference">
+          <span className="chain-ref-label">Last answer was</span>
+          <span className="chain-ref-value">{formatNum(room.chainPreviousAnswer)}{unit ? ` ${unit}` : ""}</span>
+        </div>
+      )}
+
+      <div className="question-card">
+        <p className="question-text">{question}</p>
+        {unit && <p className="unit-hint">Answer in: <strong>{unit}</strong></p>}
+        {hint && <p className="magnitude-hint">💡 {hint}</p>}
+      </div>
+
+      {isEliminated ? (
+        <div className="eliminated-watch">
+          <span className="eliminated-icon">💀</span>
+          <p>You were eliminated — watching</p>
+        </div>
+      ) : alreadySubmitted ? (
+        <div className="submitted-state">
+          <div className="submitted-icon">✓</div>
+          <p className="submitted-label">
+            {isChainHolder ? "Answer locked in!" : `Prediction locked: ${hlChoice === "H" ? "⬆️ HIGHER" : "⬇️ LOWER"}`}
+          </p>
+          <p className="submitted-sub">Waiting for others…</p>
+          <ul className="answer-status-list">
+            {room.players
+              .filter(p => !(room.eliminated || []).includes(p.id))
+              .map(p => (
+                <li key={p.id} className={`answer-status-row${p.submitted ? " done" : ""}`}>
+                  <span>{p.submitted ? "✓" : "⏳"}</span>
+                  <span>{p.emoji || ""} {p.name}{p.id === selfId ? " (you)" : ""}</span>
+                </li>
+              ))}
+          </ul>
+        </div>
+      ) : (
+        <>
+          {hasPrevious && (
+            <div className="hl-section">
+              <p className="hl-label">
+                {isChainHolder
+                  ? "Will the answer be higher or lower than the last one?"
+                  : "Predict: will the answer be higher or lower?"}
+              </p>
+              <div className="hl-buttons">
+                <button
+                  type="button"
+                  className={`hl-btn hl-high${hlChoice === "H" ? " selected" : ""}`}
+                  onClick={() => handleHLSelect("H")}
+                >
+                  ⬆️ HIGHER
+                </button>
+                <button
+                  type="button"
+                  className={`hl-btn hl-low${hlChoice === "L" ? " selected" : ""}`}
+                  onClick={() => handleHLSelect("L")}
+                >
+                  ⬇️ LOWER
+                </button>
+              </div>
+            </div>
+          )}
+
+          {isChainHolder && (
+            <form onSubmit={handleHolderSubmit} className="answer-form">
+              <label className="field-label answer-field">
+                Your answer {unit ? `(${unit})` : ""}
+                <input
+                  ref={inputRef}
+                  type="number"
+                  inputMode="decimal"
+                  value={draft}
+                  onChange={(e) => setDraft(e.target.value)}
+                  placeholder="Enter a number…"
+                  min="0"
+                  step="any"
+                />
+              </label>
+              <button
+                type="submit"
+                className="btn-primary btn-large btn-chain"
+                disabled={
+                  draft.trim() === "" ||
+                  !isFinite(Number(draft)) ||
+                  (hasPrevious && !hlChoice)
+                }
+              >
+                🔗 Lock in answer →
+              </button>
+            </form>
+          )}
+
+          {!isChainHolder && !hasPrevious && (
+            <p className="watching-hint">⏳ Waiting for {chainHolderPlayer?.name} to answer…</p>
+          )}
+        </>
+      )}
+
+      <div className="my-lives-bar">
+        <span className="my-lives-label">Your lives:</span>
+        <Lives count={myLives} />
+      </div>
+    </div>
+  );
+}

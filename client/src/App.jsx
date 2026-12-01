@@ -9,6 +9,11 @@ import LobbyScreen from "./screens/LobbyScreen";
 import QuestionScreen from "./screens/QuestionScreen";
 import RevealScreen from "./screens/RevealScreen";
 import FinalScreen from "./screens/FinalScreen";
+import BombScreen from "./screens/BombScreen";
+import BombRevealScreen from "./screens/BombRevealScreen";
+import ReactionRevealScreen from "./screens/ReactionRevealScreen";
+import ChainScreen from "./screens/ChainScreen";
+import ChainRevealScreen from "./screens/ChainRevealScreen";
 import NavMenu from "./components/NavMenu";
 import SpaceBackground from "./components/SpaceBackground";
 
@@ -22,11 +27,17 @@ function GameRouter() {
 
   if (room) {
     switch (room.phase) {
-      case "LOBBY":      return <LobbyScreen />;
+      case "LOBBY":           return <LobbyScreen />;
       case "GENERATING":
-      case "QUESTION":   return <QuestionScreen />;
-      case "REVEAL":     return <RevealScreen />;
-      case "GAME_OVER":  return <FinalScreen onHome={() => setMode("daily")} />;
+      case "QUESTION":        return <QuestionScreen />;
+      case "REACT_QUESTION":  return <QuestionScreen />;
+      case "REVEAL":          return <RevealScreen />;
+      case "BOMB_QUESTION":   return <BombScreen />;
+      case "BOMB_REVEAL":     return <BombRevealScreen />;
+      case "REACT_REVEAL":    return <ReactionRevealScreen />;
+      case "CHAIN_QUESTION":  return <ChainScreen />;
+      case "CHAIN_REVEAL":    return <ChainRevealScreen />;
+      case "GAME_OVER":       return <FinalScreen onHome={() => setMode("daily")} />;
       default: break;
     }
   }

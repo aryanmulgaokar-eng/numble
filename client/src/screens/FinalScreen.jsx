@@ -1,19 +1,61 @@
-import { useState } from "react";
+import { useState, useEffect, useRef } from "react";
 import { useGame } from "../GameContext";
+import ConfettiCanvas from "../components/ConfettiCanvas";
+import AdUnit from "../components/AdUnit";
+import { AD_SLOTS } from "../adConfig";
+import { playVictory, playSuccess } from "../sounds";
+
+function ScoreCounter({ score, delay = 0 }) {
+  const [val, setVal] = useState(0);
+  const ran = useRef(false);
+  useEffect(() => {
+    if (ran.current) return;
+    ran.current = true;
+    const t = setTimeout(() => {
+      const start = Date.now();
+      const dur = Math.min(900, 300 + score * 0.4);
+      function frame() {
+        const p = Math.min(1, (Date.now() - start) / dur);
+        const eased = 1 - Math.pow(1 - p, 3);
+        setVal(Math.round(score * eased));
+        if (p < 1) requestAnimationFrame(frame);
+        else setVal(score);
+      }
+      requestAnimationFrame(frame);
+    }, delay);
+    return () => clearTimeout(t);
+  }, [score, delay]);
+  return <>{val}</>;
+}
 
 function medal(i) {
   return ["🥇", "🥈", "🥉"][i] ?? "";
 }
 
-export default function FinalScreen() {
+export default function FinalScreen({ onHome }) {
   const { room, selfId, playAgain } = useGame();
   const isHost = selfId === room.hostId;
   const [shareState, setShareState] = useState("idle");
+  const [confetti, setConfetti] = useState(false);
+  const soundFired = useRef(false);
 
   const sorted = [...room.players].sort((a, b) => b.score - a.score);
   const winner = sorted[0];
   const myRank = sorted.findIndex((p) => p.id === selfId) + 1;
   const myScore = room.players.find((p) => p.id === selfId)?.score ?? 0;
+  const iWon = winner?.id === selfId;
+
+  useEffect(() => {
+    if (soundFired.current) return;
+    soundFired.current = true;
+    if (iWon) {
+      playVictory();
+      setConfetti(true);
+      setTimeout(() => setConfetti(false), 5000);
+    } else if (myRank <= 3) {
+      setTimeout(() => playSuccess(), 200);
+    }
+  }, []); // eslint-disable-line react-hooks/exhaustive-deps
 
   function handleShare() {
     const lines = sorted.map((p, i) => {
@@ -33,6 +75,7 @@ export default function FinalScreen() {
 
   return (
     <div className="screen final-screen">
+      <ConfettiCanvas active={confetti} />
       <div className="final-deco" aria-hidden="true">
         <span className="deco-blob blob-1" />
         <span className="deco-blob blob-2" />
@@ -67,7 +110,7 @@ export default function FinalScreen() {
                 <span className="final-name">
                   {p.name}{isSelf ? " (you)" : ""}
                 </span>
-                <span className="final-score">{p.score} pts</span>
+                <span className="final-score"><ScoreCounter score={p.score} delay={i * 120} /> pts</span>
               </li>
             );
           })}
@@ -77,6 +120,8 @@ export default function FinalScreen() {
       <button type="button" className="share-btn" onClick={handleShare}>
         {shareState === "copied" ? "✓ Copied!" : "Share results"}
       </button>
+
+      <AdUnit slot={AD_SLOTS.finalScreen} />
 
       {isHost ? (
         <button type="button" className="btn-primary btn-large" onClick={playAgain}>

@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from "react";
 import { useGame } from "../GameContext";
 import PointsBadge from "../components/PointsBadge";
 import { playPtsForScore } from "../sounds";
+import useAutoAdvance from "../hooks/useAutoAdvance";
 
 function formatNum(n) {
   if (n === null || n === undefined) return "—";
@@ -54,6 +55,7 @@ export default function RevealScreen() {
   }, [revealed, myPts]);
 
   const isLastRound = room.roundNumber >= room.totalRounds;
+  const autoSecs = useAutoAdvance(isHost && revealed, nextRound, 15);
 
   return (
     <div className="screen reveal-screen">
@@ -128,9 +130,12 @@ export default function RevealScreen() {
       </div>
 
       {isHost ? (
-        <button type="button" className="btn-primary btn-large" onClick={nextRound}>
-          {isLastRound ? "See final scores →" : "Next round →"}
-        </button>
+        <>
+          <button type="button" className="btn-primary btn-large" onClick={nextRound}>
+            {isLastRound ? "See final scores →" : "Next round →"}
+          </button>
+          {autoSecs > 0 && <p className="auto-advance-hint">Auto-advancing in {autoSecs}s</p>}
+        </>
       ) : (
         <p className="waiting-hint">Waiting for host to continue…</p>
       )}

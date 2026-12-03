@@ -1,4 +1,6 @@
 import { useState } from "react";
+import AdUnit from "../components/AdUnit";
+import { AD_SLOTS } from "../adConfig";
 import { useGame } from "../GameContext";
 
 function copyCode(code) {
@@ -314,7 +316,10 @@ export default function LobbyScreen() {
           {room.players.length < 2 ? "Need at least 2 players" : "Start game →"}
         </button>
       ) : (
-        <p className="waiting-hint">Waiting for the host to start the game…</p>
+        <>
+          <AdUnit slot={AD_SLOTS.lobby} />
+          <p className="waiting-hint">Waiting for the host to start the game…</p>
+        </>
       )}
     </div>
   );

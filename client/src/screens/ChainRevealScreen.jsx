@@ -3,6 +3,7 @@ import { useGame } from "../GameContext";
 import { Lives, RegenBar } from "../components/Lives";
 import PointsBadge from "../components/PointsBadge";
 import { playPtsForScore, playPointsZap } from "../sounds";
+import useAutoAdvance from "../hooks/useAutoAdvance";
 
 function formatNum(n) {
   if (n === null || n === undefined) return "—";
@@ -52,6 +53,7 @@ export default function ChainRevealScreen() {
   }, [revealed, myPts, wasZapped]);
 
   const isLastRound = room.roundNumber >= room.totalRounds;
+  const autoSecs = useAutoAdvance(isHost && revealed, nextRound, 15);
 
   return (
     <div className="screen reveal-screen chain-reveal-screen">
@@ -143,9 +145,12 @@ export default function ChainRevealScreen() {
       </div>
 
       {isHost ? (
-        <button type="button" className="btn-primary btn-large" onClick={nextRound}>
-          {isLastRound ? "See final scores →" : "Next round →"}
-        </button>
+        <>
+          <button type="button" className="btn-primary btn-large" onClick={nextRound}>
+            {isLastRound ? "See final scores →" : "Next round →"}
+          </button>
+          {autoSecs > 0 && <p className="auto-advance-hint">Auto-advancing in {autoSecs}s</p>}
+        </>
       ) : (
         <p className="waiting-hint">Waiting for host to continue…</p>
       )}

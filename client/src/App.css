@@ -3620,3 +3620,45 @@ input, textarea, select {
   border-radius: 8px;
 }
 .home-social-link:hover { color: var(--text); background: rgba(255,255,255,0.05); }
+
+/* ═══════════════════════════════════════════════════════════════
+   ADS + AUTO-ADVANCE + FINAL SCREEN POLISH
+   ═══════════════════════════════════════════════════════════════ */
+
+/* ── Ad unit wrapper ── */
+.ad-unit-wrap {
+  width: 100%;
+  min-height: 90px;
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  overflow: hidden;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+.ad-unit-wrap ins { width: 100%; }
+
+/* ── Auto-advance hint ── */
+.auto-advance-hint {
+  font-size: 0.72rem;
+  color: var(--text2);
+  text-align: center;
+  margin-top: -6px;
+  letter-spacing: 0.03em;
+}
+
+/* ── Final screen score animation ── */
+.final-score {
+  font-variant-numeric: tabular-nums;
+}
+.final-row {
+  transition: transform 0.2s ease;
+}
+.final-row.winner {
+  animation: winner-pop 0.5s cubic-bezier(0.34, 1.56, 0.64, 1) 0.3s both;
+}
+@keyframes winner-pop {
+  0%   { transform: scale(0.9); opacity: 0.6; }
+  100% { transform: scale(1);   opacity: 1; }
+}

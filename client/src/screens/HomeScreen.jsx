@@ -162,6 +162,19 @@ export default function HomeScreen({ onBack }) {
   const [code, setCode] = useState("");
   const [tab, setTab] = useState("create");
 
+  // Auto-fill room code from invite link: ?room=XXXXX
+  useEffect(() => {
+    const params = new URLSearchParams(window.location.search);
+    const invited = params.get("room");
+    if (invited) {
+      setCode(invited.toUpperCase());
+      setTab("join");
+      // Clean the URL without reloading
+      const clean = window.location.pathname;
+      window.history.replaceState({}, "", clean);
+    }
+  }, []);
+
   function handlePublicJoin(roomCode) {
     if (!name.trim()) return;
     clearError();

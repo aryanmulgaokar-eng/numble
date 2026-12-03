@@ -1,5 +1,7 @@
 import { useEffect, useRef, useState } from "react";
 import { useGame } from "../GameContext";
+import PointsBadge from "../components/PointsBadge";
+import { playPtsForScore } from "../sounds";
 
 function formatNum(n) {
   if (n === null || n === undefined) return "—";
@@ -34,12 +36,22 @@ export default function RevealScreen() {
     return sb - sa;
   });
 
+  const myPts = room.roundScores?.[selfId] ?? 0;
+  const soundFiredRef = useRef(false);
+
   useEffect(() => {
     if (!revealedRef.current) {
       revealedRef.current = true;
       setTimeout(() => setRevealed(true), 150);
     }
   }, []);
+
+  useEffect(() => {
+    if (revealed && !soundFiredRef.current) {
+      soundFiredRef.current = true;
+      setTimeout(() => playPtsForScore(myPts), 350);
+    }
+  }, [revealed, myPts]);
 
   const isLastRound = room.roundNumber >= room.totalRounds;
 
@@ -79,7 +91,7 @@ export default function RevealScreen() {
                     {p.emoji && <span style={{ marginRight: "4px" }}>{p.emoji}</span>}
                     {p.name}{isSelf ? " (you)" : ""}
                   </span>
-                  <span className="result-pts">+{pts} pts</span>
+                  <PointsBadge pts={pts} revealed={revealed} delay={i * 80} />
                 </div>
                 <div className="result-guess-row">
                   <span className="result-guess">

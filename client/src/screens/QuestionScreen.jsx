@@ -110,6 +110,18 @@ export default function QuestionScreen() {
               </li>
             ))}
           </ul>
+          <div className="live-standings">
+            <div className="live-standings-title">Live standings</div>
+            {[...room.players]
+              .sort((a, b) => b.score - a.score)
+              .map((p, i) => (
+                <div key={p.id} className={`live-standing-row${p.id === selfId ? " ls-self" : ""}`}>
+                  <span className="ls-rank">#{i + 1}</span>
+                  <span className="ls-name">{p.emoji} {p.name}</span>
+                  <span className="ls-score">{p.score}</span>
+                </div>
+              ))}
+          </div>
         </div>
       ) : (
         <form onSubmit={handleSubmit} className="answer-form">

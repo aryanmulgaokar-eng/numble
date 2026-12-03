@@ -1,6 +1,8 @@
 import { useEffect, useRef, useState } from "react";
 import { useGame } from "../GameContext";
 import { Lives, RegenBar } from "../components/Lives";
+import PointsBadge from "../components/PointsBadge";
+import { playPtsForScore, playPointsZap } from "../sounds";
 
 function formatNum(n) {
   if (n === null || n === undefined) return "—";
@@ -25,6 +27,11 @@ export default function ReactionRevealScreen() {
       return sb - sa;
     });
 
+  const isLastRound = room.roundNumber >= room.totalRounds;
+  const wasZapped = (room.zappedPlayers || []).includes(selfId);
+  const myPts = room.roundScores?.[selfId] ?? 0;
+  const soundFiredRef = useRef(false);
+
   useEffect(() => {
     if (!revealedRef.current) {
       revealedRef.current = true;
@@ -32,8 +39,15 @@ export default function ReactionRevealScreen() {
     }
   }, []);
 
-  const isLastRound = room.roundNumber >= room.totalRounds;
-  const wasZapped = (room.zappedPlayers || []).includes(selfId);
+  useEffect(() => {
+    if (revealed && !soundFiredRef.current) {
+      soundFiredRef.current = true;
+      setTimeout(() => {
+        if (wasZapped) playPointsZap();
+        else playPtsForScore(myPts);
+      }, 350);
+    }
+  }, [revealed, myPts, wasZapped]);
   const maxLives = room.settings?.startLives ?? 3;
   const threshold = room.settings?.regenThreshold ?? 150;
 
@@ -85,7 +99,7 @@ export default function ReactionRevealScreen() {
                     {p.name}{isSelf ? " (you)" : ""}
                     {isZapped && <span className="zap-tag"> ⚡</span>}
                   </span>
-                  <span className="result-pts">+{pts} pts</span>
+                  <PointsBadge pts={pts} revealed={revealed} delay={i * 80} />
                 </div>
                 <div className="result-guess-row">
                   <span className="result-guess">

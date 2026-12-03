@@ -852,6 +852,26 @@ export default function DailyScreen({ onMulti, onArchive, onPractice, onMenuOpen
               )}
             </div>
           </div>
+
+          {/* Social + shop strip */}
+          <div className="intro-social-strip">
+            <a
+              href="https://twitter.com/intent/follow?screen_name=numblehq"
+              target="_blank"
+              rel="noopener noreferrer"
+              className="intro-social-btn"
+            >
+              𝕏 Follow Numble
+            </a>
+            <a
+              href={MERCH_URL}
+              target="_blank"
+              rel="noopener noreferrer"
+              className="intro-social-btn intro-shop-btn"
+            >
+              🎽 Shop
+            </a>
+          </div>
         </div>
       </div>
     );

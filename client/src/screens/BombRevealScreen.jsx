@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from "react";
 import { useGame } from "../GameContext";
 import { Lives, RegenBar } from "../components/Lives";
+import { playPtsForScore, playPointsZap } from "../sounds";
 
 function formatNum(n) {
   if (n === null || n === undefined) return "—";
@@ -23,12 +24,25 @@ export default function BombRevealScreen() {
   const holderScore = room.roundScores?.[room.bombHolder] ?? 0;
   const holderGuess = room.answers?.[room.bombHolder];
 
+  const iAmHolder = room.bombHolder === selfId;
+  const soundFiredRef = useRef(false);
+
   useEffect(() => {
     if (!revealedRef.current) {
       revealedRef.current = true;
       setTimeout(() => setRevealed(true), 150);
     }
   }, []);
+
+  useEffect(() => {
+    if (revealed && !soundFiredRef.current) {
+      soundFiredRef.current = true;
+      setTimeout(() => {
+        if (exploded) playPointsZap();
+        else if (iAmHolder) playPtsForScore(holderScore);
+      }, 350);
+    }
+  }, [revealed, exploded, iAmHolder, holderScore]);
 
   const isLastRound = room.roundNumber >= room.totalRounds;
 

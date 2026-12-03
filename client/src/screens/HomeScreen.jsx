@@ -327,6 +327,26 @@ export default function HomeScreen({ onBack }) {
       <p className="home-tagline">
         A question appears. Everyone guesses a number. The closer you are, the more points you earn.
       </p>
+
+      <div className="home-social-footer">
+        <a
+          href="https://twitter.com/intent/follow?screen_name=numblehq"
+          target="_blank"
+          rel="noopener noreferrer"
+          className="home-social-link"
+        >
+          𝕏 Follow
+        </a>
+        <span style={{ opacity: 0.3 }}>·</span>
+        <a
+          href="https://numble.myshopify.com"
+          target="_blank"
+          rel="noopener noreferrer"
+          className="home-social-link"
+        >
+          🎽 Shop
+        </a>
+      </div>
     </div>
   );
 }

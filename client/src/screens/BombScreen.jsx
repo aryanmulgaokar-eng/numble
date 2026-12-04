@@ -15,10 +15,11 @@ function useCountdown(deadline) {
   return ms;
 }
 
-function PufferCircle({ players, selfId, lives, maxLives, eliminated, bombHolder, bombTyping, secsLeft }) {
+function PufferCircle({ players, selfId, lives, maxLives, eliminated, bombHolder, bombTyping, secsLeft, regenProgress, regenThreshold }) {
   const n = players.length;
   const R = n <= 2 ? 80 : n <= 3 ? 90 : n <= 4 ? 98 : n <= 5 ? 110 : n <= 6 ? 118 : 124;
   const starClass = secsLeft <= 3 ? "star-critical" : secsLeft <= 5 ? "star-warning" : "";
+  const showRegen = regenThreshold > 0;
 
   return (
     <div className="puffer-arena">
@@ -32,6 +33,9 @@ function PufferCircle({ players, selfId, lives, maxLives, eliminated, bombHolder
         const isHolder = p.id === bombHolder;
         const isTyping = isHolder && (bombTyping || []).includes(p.id);
         const livesCount = lives?.[p.id] ?? maxLives;
+        const regenPct = showRegen && !isElim
+          ? Math.min(1, (regenProgress?.[p.id] ?? 0) / regenThreshold)
+          : 0;
 
         return (
           <div
@@ -46,6 +50,11 @@ function PufferCircle({ players, selfId, lives, maxLives, eliminated, bombHolder
             </div>
             <div className="pfc-name">{isSelf ? `${p.name} ★` : p.name}</div>
             {!isElim && <Lives count={livesCount} max={maxLives} />}
+            {showRegen && !isElim && (
+              <div className="pfc-regen-bar-track">
+                <div className="pfc-regen-bar-fill" style={{ width: `${regenPct * 100}%` }} />
+              </div>
+            )}
           </div>
         );
       })}
@@ -129,6 +138,8 @@ export default function BombScreen() {
         bombHolder={room.bombHolder}
         bombTyping={room.bombTyping}
         secsLeft={secsLeft}
+        regenProgress={room.regenProgress}
+        regenThreshold={room.settings?.regenThreshold ?? 500}
       />
 
       <div className="question-card bomb-question-card">

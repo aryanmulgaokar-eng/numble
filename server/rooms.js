@@ -34,7 +34,7 @@ function createRoom(hostSocketId, hostName) {
       startLives: 3,
       regenThreshold: 150,  // 0 = disabled; pts to earn 1 life back
       questionTime: 60,     // seconds
-      bombTime: 15,
+      bombTime: 8,
       reactionTime: 20,
       chainTime: 15,
       chainHLBonus: 30,

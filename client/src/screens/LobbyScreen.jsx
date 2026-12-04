@@ -202,12 +202,13 @@ export default function LobbyScreen() {
                 </SettingsRow>
               )}
               {mode === "bomb" && (
-                <SettingsRow label="Bomb timer">
-                  <PillRow
-                    options={[8, 10, 15, 20, 30]}
-                    labels={["8s", "10s", "15s", "20s", "30s"]}
-                    value={s.bombTime ?? 15}
-                    onChange={v => update("bombTime", v)}
+                <SettingsRow label={`Bomb timer — ${s.bombTime ?? 8}s`}>
+                  <input
+                    type="range"
+                    className="timer-slider"
+                    min={5} max={30} step={1}
+                    value={s.bombTime ?? 8}
+                    onChange={e => update("bombTime", Number(e.target.value))}
                   />
                 </SettingsRow>
               )}

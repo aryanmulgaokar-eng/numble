@@ -3732,6 +3732,39 @@ input, textarea, select {
 .pill-btn:hover { border-color: var(--accent); color: var(--text); }
 .pill-btn.active { background: var(--accent); border-color: var(--accent); color: #fff; }
 
+/* Timer slider (bomb mode) */
+.timer-slider {
+  width: 100%;
+  -webkit-appearance: none;
+  appearance: none;
+  height: 6px;
+  border-radius: 3px;
+  background: color-mix(in srgb, var(--accent) 25%, var(--card));
+  outline: none;
+  cursor: pointer;
+  margin: 6px 0;
+}
+.timer-slider::-webkit-slider-thumb {
+  -webkit-appearance: none;
+  appearance: none;
+  width: 20px;
+  height: 20px;
+  border-radius: 50%;
+  background: var(--accent);
+  border: 2px solid #fff;
+  box-shadow: 0 1px 4px rgba(0,0,0,0.3);
+  cursor: pointer;
+}
+.timer-slider::-moz-range-thumb {
+  width: 20px;
+  height: 20px;
+  border-radius: 50%;
+  background: var(--accent);
+  border: 2px solid #fff;
+  box-shadow: 0 1px 4px rgba(0,0,0,0.3);
+  cursor: pointer;
+}
+
 /* Settings summary (non-host) */
 .settings-summary-row {
   display: flex;

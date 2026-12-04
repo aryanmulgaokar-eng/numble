@@ -255,7 +255,7 @@ module.exports = function registerSocketHandlers(io) {
     room.currentQuestion = { question: q.question, unit: q.unit };
     room.correctAnswer = q.answer;
     room.phase = PHASES.BOMB_QUESTION;
-    const bombMs = (room.settings?.bombTime ?? 15) * 1000;
+    const bombMs = (room.settings?.bombTime ?? 8) * 1000;
     room.phaseDuration = bombMs;
     room.phaseDeadline = Date.now() + bombMs;
 
@@ -578,7 +578,7 @@ module.exports = function registerSocketHandlers(io) {
       if (Number.isInteger(settings.startLives))       s.startLives      = Math.min(5, Math.max(1, settings.startLives));
       if (typeof settings.regenThreshold === "number") s.regenThreshold  = Math.min(500, Math.max(0, Math.round(settings.regenThreshold)));
       if (typeof settings.questionTime === "number")   s.questionTime    = Math.min(120, Math.max(15, Math.round(settings.questionTime)));
-      if (typeof settings.bombTime === "number")       s.bombTime        = Math.min(30, Math.max(10, Math.round(settings.bombTime)));
+      if (typeof settings.bombTime === "number")       s.bombTime        = Math.min(30, Math.max(5, Math.round(settings.bombTime)));
       if (typeof settings.reactionTime === "number")   s.reactionTime    = Math.min(60, Math.max(10, Math.round(settings.reactionTime)));
       if (typeof settings.chainTime === "number")      s.chainTime       = Math.min(30, Math.max(5, Math.round(settings.chainTime)));
       if (typeof settings.chainHLBonus === "number")   s.chainHLBonus    = Math.min(100, Math.max(10, Math.round(settings.chainHLBonus)));

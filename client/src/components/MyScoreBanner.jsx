@@ -17,14 +17,13 @@ function getTier(pts, zapped) {
 
 export default function MyScoreBanner({ pts, zapped = false }) {
   const [displayed, setDisplayed] = useState(0);
-  const [visible, setVisible] = useState(false);
   const ran = useRef(false);
 
   useEffect(() => {
     if (ran.current) return;
     ran.current = true;
+    // start count-up after the pop animation finishes
     const t = setTimeout(() => {
-      setVisible(true);
       if (pts <= 0) return;
       const begin = Date.now();
       const dur = Math.min(900, 300 + pts * 5);
@@ -36,14 +35,14 @@ export default function MyScoreBanner({ pts, zapped = false }) {
         else setDisplayed(pts);
       }
       requestAnimationFrame(frame);
-    }, 120);
+    }, 350);
     return () => clearTimeout(t);
   }, [pts]);
 
   const tier = getTier(pts, zapped);
 
   return (
-    <div className={`my-score-banner${visible ? " banner-visible" : ""} ${tier.cls}`}>
+    <div className={`my-score-banner ${tier.cls}`}>
       <span className="banner-emoji">{tier.emoji}</span>
       <span className="banner-phrase">{tier.phrase}</span>
       <span className="banner-pts">+{displayed} pts</span>

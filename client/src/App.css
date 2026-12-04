@@ -1163,6 +1163,21 @@ ul { list-style: none; }
   text-align: center;
 }
 
+/* ── Disconnect score banner ── */
+.disconnect-score-banner {
+  width: 100%;
+  text-align: center;
+  padding: 12px 20px;
+  border-radius: 12px;
+  background: rgba(239, 68, 68, 0.12);
+  border: 1px solid rgba(239, 68, 68, 0.35);
+  color: #ef4444;
+  font-size: 0.88rem;
+  font-weight: 600;
+  letter-spacing: 0.02em;
+  margin-bottom: 8px;
+}
+
 /* ── Streak banner ── */
 .streak-banner {
   width: 100%;

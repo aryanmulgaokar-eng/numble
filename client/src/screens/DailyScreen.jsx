@@ -349,7 +349,7 @@ function TopNav({ onMulti, onArchive, onPractice, onMenuOpen }) {
 
 // ── Results view ──────────────────────────────────────────────────────────────
 
-function ResultsView({ results, distribution, stats, newAchievements, leaderboard, onMulti, onArchive, onPractice, onMenuOpen }) {
+function ResultsView({ results, distribution, stats, newAchievements, leaderboard, wasDisconnect, onMulti, onArchive, onPractice, onMenuOpen }) {
   const { totalScore, breakdown } = results;
   const tier = getTier(totalScore);
   const pct = Math.round((totalScore / MAX_SCORE) * 100);
@@ -405,6 +405,12 @@ function ResultsView({ results, distribution, stats, newAchievements, leaderboar
   return (
     <div className="screen daily-results-screen">
       <TopNav onMulti={onMulti} onArchive={onArchive} onPractice={onPractice} onMenuOpen={onMenuOpen} />
+
+      {wasDisconnect && (
+        <div className="disconnect-score-banner">
+          ⚠️ You left mid-game — only questions you answered were scored. Unanswered questions got 0.
+        </div>
+      )}
 
       {/* Streak + achievements */}
       {stats?.currentStreak >= 2 && (
@@ -663,6 +669,7 @@ export default function DailyScreen({ onMulti, onArchive, onPractice, onMenuOpen
   const [stats, setStats] = useState(null);
   const [newAchievements, setNewAchievements] = useState([]);
   const [confetti, setConfetti] = useState(false);
+  const [wasDisconnect, setWasDisconnect] = useState(false);
   const [playerName, setPlayerName] = useState(getSavedName);
   const [error, setError] = useState(null);
   const timerRef = useRef(null);
@@ -679,9 +686,22 @@ export default function DailyScreen({ onMulti, onArchive, onPractice, onMenuOpen
       setNewAchievements([]);
       setPhase("already_played");
     } else {
-      setPhase("intro");
+      const startedKey = `numble_daily_started_${todayStr()}`;
+      if (localStorage.getItem(startedKey)) {
+        // Started but never finished — lock in score for answered questions, 0 for the rest
+        const progressKey = `numble_daily_progress_${todayStr()}`;
+        let savedProgress;
+        try { savedProgress = JSON.parse(localStorage.getItem(progressKey)) ?? Array(7).fill(null); }
+        catch { savedProgress = Array(7).fill(null); }
+        if (!Array.isArray(savedProgress) || savedProgress.length !== 7) savedProgress = Array(7).fill(null);
+        setWasDisconnect(true);
+        setPhase("resubmitting");
+        submitAnswers(savedProgress);
+      } else {
+        setPhase("intro");
+      }
     }
-  }, []);
+  }, []); // eslint-disable-line react-hooks/exhaustive-deps
 
   async function startGame() {
     setPhase("loading");
@@ -699,6 +719,7 @@ export default function DailyScreen({ onMulti, onArchive, onPractice, onMenuOpen
       setDraft("");
       setTimeLeft(QUESTION_TIME);
       setPhase("playing");
+      try { localStorage.setItem(`numble_daily_started_${todayStr()}`, "1"); } catch {}
     } catch {
       setError("Could not load today's questions. Please try again.");
       setPhase("intro");
@@ -729,6 +750,7 @@ export default function DailyScreen({ onMulti, onArchive, onPractice, onMenuOpen
     clearInterval(timerRef.current);
     answersRef.current[qIdx] = guess;
     setAnswers([...answersRef.current]);
+    try { localStorage.setItem(`numble_daily_progress_${todayStr()}`, JSON.stringify([...answersRef.current])); } catch {}
     // Show per-question reveal card
     const correct = correctAnswers?.[qIdx] ?? null;
     const pts = correct !== null ? calcScore(guess, correct) : 0;
@@ -757,6 +779,8 @@ export default function DailyScreen({ onMulti, onArchive, onPractice, onMenuOpen
       });
       const data = await res.json();
       storeResult({ results: data, distribution: data.distribution, leaderboard: data.leaderboard ?? [] });
+      try { localStorage.removeItem(`numble_daily_started_${todayStr()}`); } catch {}
+      try { localStorage.removeItem(`numble_daily_progress_${todayStr()}`); } catch {}
       const earned = recordDailyResult(todayStr(), data.totalScore, data.breakdown);
       const freshStats = getStats();
 
@@ -792,11 +816,13 @@ export default function DailyScreen({ onMulti, onArchive, onPractice, onMenuOpen
 
   // ── Render ──────────────────────────────────────────────────────────────────
 
-  if (phase === "loading" || phase === "submitting") {
+  if (phase === "loading" || phase === "submitting" || phase === "resubmitting") {
     return (
       <div className="screen center-screen">
         <div className="generating-spinner" />
-        <p className="generating-label">{phase === "submitting" ? "Submitting…" : "Loading questions…"}</p>
+        <p className="generating-label">
+          {phase === "submitting" ? "Submitting…" : phase === "resubmitting" ? "Scoring your attempt…" : "Loading questions…"}
+        </p>
       </div>
     );
   }
@@ -911,6 +937,7 @@ export default function DailyScreen({ onMulti, onArchive, onPractice, onMenuOpen
           stats={stats}
           newAchievements={newAchievements}
           leaderboard={leaderboard}
+          wasDisconnect={wasDisconnect}
           onMulti={onMulti}
           onArchive={onArchive}
           onPractice={onPractice}

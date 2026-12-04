@@ -3641,9 +3641,14 @@ input, textarea, select {
 .lobby-meta {
   font-size: 0.78rem;
   color: var(--text2);
-  white-space: nowrap;
-  overflow: hidden;
-  text-overflow: ellipsis;
+  white-space: normal;
+  line-height: 1.4;
+}
+.lobby-join-btn {
+  width: auto !important;
+  flex-shrink: 0;
+  padding: 9px 18px;
+  font-size: 0.85rem;
 }
 
 .lobby-footer-note {

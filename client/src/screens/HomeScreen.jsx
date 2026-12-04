@@ -125,8 +125,7 @@ function PublicLobbies({ name, avatar, onJoin }) {
             </div>
             <button
               type="button"
-              className="btn-primary"
-              style={{ padding: "9px 18px", fontSize: "0.85rem", flexShrink: 0 }}
+              className="btn-primary lobby-join-btn"
               disabled={!name.trim()}
               onClick={() => onJoin(l.code)}
             >

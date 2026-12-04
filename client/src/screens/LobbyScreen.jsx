@@ -45,7 +45,7 @@ function SettingsRow({ label, hint, children }) {
 }
 
 export default function LobbyScreen() {
-  const { room, selfId, setRounds, setGameMode, setPublic, setSettings, startGame, error } = useGame();
+  const { room, selfId, setRounds, setGameMode, setPublic, setSettings, setSpectator, startGame, error } = useGame();
   const isHost = selfId === room.hostId;
   const [copied, setCopied] = useState(false);
   const [settingsOpen, setSettingsOpen] = useState(true);
@@ -92,6 +92,25 @@ export default function LobbyScreen() {
             </li>
           ))}
         </ul>
+        {(room.spectators || []).length > 0 && (
+          <div className="spectator-list">
+            <span className="spectator-list-label">👁 Watching:</span>
+            {room.spectators.map(s => (
+              <span key={s.id} className="spectator-chip">{s.emoji} {s.name}</span>
+            ))}
+          </div>
+        )}
+        <div className="spectator-toggle-row">
+          {room.players.find(p => p.id === selfId) ? (
+            <button type="button" className="btn-spectator" onClick={() => setSpectator(true)}>
+              👁 Watch as spectator
+            </button>
+          ) : (room.spectators || []).find(s => s.id === selfId) ? (
+            <button type="button" className="btn-spectator btn-spectator-join" onClick={() => setSpectator(false)}>
+              🎮 Join as player
+            </button>
+          ) : null}
+        </div>
       </div>
 
       <div className="card">

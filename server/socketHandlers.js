@@ -82,6 +82,9 @@ function roomSnapshot(room, forPlayerId) {
     regenProgress: room.regenProgress || {},
     regenSegments: room.regenSegments || {},
     regenPlayers: room.regenPlayers || [],
+    // Spectators
+    spectators: (room.spectators || []).map(s => ({ id: s.id, name: s.name, emoji: s.emoji })),
+    isSpectator: !(room.players || []).find(p => p.id === forPlayerId),
   };
 }
 
@@ -89,7 +92,10 @@ module.exports = function registerSocketHandlers(io) {
 
   function broadcastRoomUpdate(room) {
     for (const player of room.players) {
-      io.to(player.id).emit("room_update", roomSnapshot(room, player.id));
+      if (!player.disconnected) io.to(player.id).emit("room_update", roomSnapshot(room, player.id));
+    }
+    for (const spec of (room.spectators || [])) {
+      io.to(spec.id).emit("room_update", roomSnapshot(room, spec.id));
     }
   }
 
@@ -110,7 +116,20 @@ module.exports = function registerSocketHandlers(io) {
   }
 
   function activePlayers(room) {
-    return room.players.filter(p => !(room.eliminated || []).includes(p.id));
+    return room.players.filter(p => !(room.eliminated || []).includes(p.id) && !p.disconnected);
+  }
+
+  // Transfer all id-keyed room state from oldId to newId (reconnection)
+  function transferPlayerId(room, oldId, newId) {
+    const maps = ["lives","regenProgress","regenSegments","answers","roundScores","bombSurvived","chainHLChoices"];
+    for (const key of maps) {
+      if (room[key] && oldId in room[key]) { room[key][newId] = room[key][oldId]; delete room[key][oldId]; }
+    }
+    for (const arr of ["eliminated","bombTyping","regenPlayers","zappedPlayers"]) {
+      if (room[arr]) { const i = room[arr].indexOf(oldId); if (i !== -1) room[arr][i] = newId; }
+    }
+    if (room.bombHolder === oldId) room.bombHolder = newId;
+    if (room.chainHolder === oldId) room.chainHolder = newId;
   }
 
   function loseLife(room, playerId) {
@@ -541,7 +560,38 @@ module.exports = function registerSocketHandlers(io) {
       if (!name) return fail("Enter a name.");
       const room = getRoom(code);
       if (!room) return fail("Room not found — check the code.");
-      if (room.phase !== PHASES.LOBBY) return fail("That game has already started.");
+
+      // ── Reconnection: same name, was in room, marked disconnected ──
+      const wasPlayer = room.players.find(p => p.name.toLowerCase() === name.toLowerCase() && p.disconnected);
+      if (wasPlayer) {
+        clearTimeout(wasPlayer.disconnectTimer);
+        const oldId = wasPlayer.id;
+        wasPlayer.id = socket.id;
+        wasPlayer.disconnected = false;
+        delete wasPlayer.disconnectTimer;
+        transferPlayerId(room, oldId, socket.id);
+        socket.join(room.code);
+        socket.data.roomCode = room.code;
+        socket.data.isSpectator = false;
+        broadcastRoomUpdate(room);
+        return;
+      }
+
+      // ── Mid-game join: become spectator ──
+      if (room.phase !== PHASES.LOBBY) {
+        if ((room.spectators || []).find(s => s.name.toLowerCase() === name.toLowerCase())) {
+          return fail("That name is already taken.");
+        }
+        if (!room.spectators) room.spectators = [];
+        room.spectators.push({ id: socket.id, name, emoji: safeEmoji(emoji) });
+        socket.join(room.code);
+        socket.data.roomCode = room.code;
+        socket.data.isSpectator = true;
+        broadcastRoomUpdate(room);
+        return;
+      }
+
+      // ── Normal lobby join ──
       if (room.players.length >= (room.settings?.maxPlayers ?? 20)) return fail("Room is full.");
       if (room.players.find((p) => p.name.toLowerCase() === name.toLowerCase())) {
         return fail("That name is already taken.");
@@ -549,6 +599,7 @@ module.exports = function registerSocketHandlers(io) {
       room.players.push({ id: socket.id, name, emoji: safeEmoji(emoji), score: 0, submitted: false });
       socket.join(room.code);
       socket.data.roomCode = room.code;
+      socket.data.isSpectator = false;
       broadcastRoomUpdate(room);
     });
 
@@ -571,8 +622,34 @@ module.exports = function registerSocketHandlers(io) {
 
     socket.on("set_public", ({ isPublic } = {}) => {
       const room = getMyRoom();
-      if (!room || socket.id !== room.hostId || room.phase !== PHASES.LOBBY) return;
+      if (!room || socket.id !== room.hostId) return;
       room.isPublic = Boolean(isPublic);
+      broadcastRoomUpdate(room);
+    });
+
+    // Toggle spectator mode (lobby only — mid-game joiners are auto-spectators)
+    socket.on("set_spectator", ({ spectator } = {}) => {
+      const room = getMyRoom();
+      if (!room || room.phase !== PHASES.LOBBY) return;
+      if (!room.spectators) room.spectators = [];
+
+      const asPlayer = room.players.find(p => p.id === socket.id);
+      const asSpec   = room.spectators.find(s => s.id === socket.id);
+
+      if (spectator && asPlayer) {
+        // Player → spectator
+        room.players = room.players.filter(p => p.id !== socket.id);
+        room.spectators.push({ id: socket.id, name: asPlayer.name, emoji: asPlayer.emoji });
+        socket.data.isSpectator = true;
+        if (room.hostId === socket.id) room.hostId = room.players[0]?.id ?? null;
+      } else if (!spectator && asSpec) {
+        // Spectator → player
+        if (room.players.length >= (room.settings?.maxPlayers ?? 20)) return;
+        room.spectators = room.spectators.filter(s => s.id !== socket.id);
+        room.players.push({ id: socket.id, name: asSpec.name, emoji: asSpec.emoji, score: 0, submitted: false });
+        socket.data.isSpectator = false;
+        if (!room.hostId) room.hostId = socket.id;
+      }
       broadcastRoomUpdate(room);
     });
 
@@ -724,9 +801,17 @@ module.exports = function registerSocketHandlers(io) {
       room.chainPreviousAnswer = null;
       room.chainRevealPrevAnswer = null;
       room.chainHLChoices = {};
+      // Merge spectators into players for the new game
+      for (const spec of (room.spectators || [])) {
+        if (room.players.length < (room.settings?.maxPlayers ?? 20)) {
+          room.players.push({ id: spec.id, name: spec.name, emoji: spec.emoji, score: 0, submitted: false });
+        }
+      }
+      room.spectators = [];
       for (const p of room.players) {
         p.score = 0;
         p.submitted = false;
+        p.disconnected = false;
       }
       broadcastRoomUpdate(room);
     });
@@ -746,46 +831,68 @@ module.exports = function registerSocketHandlers(io) {
       const room = getMyRoom();
       if (!room) return;
 
-      room.players = room.players.filter(p => p.id !== socket.id);
-
-      if (room.players.length === 0) {
-        clearTimeout(room.phaseTimer);
-        deleteRoom(room.code);
+      // ── Spectator disconnect: remove immediately ──
+      const specIdx = (room.spectators || []).findIndex(s => s.id === socket.id);
+      if (specIdx !== -1) {
+        room.spectators.splice(specIdx, 1);
+        broadcastRoomUpdate(room);
         return;
       }
 
-      if (room.hostId === socket.id) room.hostId = room.players[0].id;
+      const player = room.players.find(p => p.id === socket.id);
+      if (!player) return;
 
-      // Auto-eliminate disconnected player in life-based modes
-      if (room.lives?.[socket.id] !== undefined && !room.eliminated?.includes(socket.id)) {
-        room.eliminated = [...(room.eliminated || []), socket.id];
+      // ── Lobby disconnect: remove immediately ──
+      if (room.phase === PHASES.LOBBY) {
+        room.players = room.players.filter(p => p.id !== socket.id);
+        if (room.players.length === 0) { clearTimeout(room.phaseTimer); deleteRoom(room.code); return; }
+        if (room.hostId === socket.id) room.hostId = room.players[0].id;
+        broadcastRoomUpdate(room);
+        return;
+      }
+
+      // ── In-game disconnect: soft disconnect with 60s grace period ──
+      player.disconnected = true;
+
+      // Reassign host immediately if needed
+      if (room.hostId === socket.id) {
+        const next = room.players.find(p => p.id !== socket.id && !p.disconnected);
+        if (next) room.hostId = next.id;
+      }
+
+      // Advance phase-specific logic (treat as forfeit for their turn)
+      if (room.bombTyping) room.bombTyping = room.bombTyping.filter(id => id !== socket.id);
+      if (room.phase === PHASES.BOMB_QUESTION && room.bombHolder === socket.id) {
+        loseLife(room, socket.id);
+        revealBombTurn(room, false);
+      } else if (room.phase === PHASES.CHAIN_QUESTION && room.chainHolder === socket.id) {
+        revealChainAnswer(room);
       }
 
       broadcastRoomUpdate(room);
 
-      // If only 1 active player remains in an in-progress game: end it
-      const active = activePlayers(room);
-      if (active.length <= 1 && room.phase !== PHASES.LOBBY && room.phase !== PHASES.GAME_OVER) {
-        endGame(room);
-        return;
-      }
-
-      // Clean up typing indicator for disconnected player
-      if (room.bombTyping) room.bombTyping = room.bombTyping.filter(id => id !== socket.id);
-
-      // Advance game based on who disconnected and current phase
-      if (room.phase === PHASES.BOMB_QUESTION && room.bombHolder === socket.id) {
-        // Holder disconnected — treat as timeout (life already lost via elimination above)
-        revealBombTurn(room, false);
-      } else if (room.phase === PHASES.CHAIN_QUESTION && room.chainHolder === socket.id) {
-        // Chain holder disconnected — reveal immediately
-        revealChainAnswer(room);
-      } else if (active.length > 0 && active.every(p => p.submitted)) {
-        // All remaining active players already submitted
-        if (room.phase === PHASES.QUESTION)        revealAnswers(room);
-        else if (room.phase === PHASES.REACT_QUESTION)  revealReactionAnswers(room);
-        else if (room.phase === PHASES.CHAIN_QUESTION)  revealChainAnswer(room);
-      }
+      // Schedule actual removal after 60s grace period
+      player.disconnectTimer = setTimeout(() => {
+        const r = getRoom(room.code);
+        if (!r) return;
+        const p = r.players.find(pl => pl.id === socket.id && pl.disconnected);
+        if (!p) return; // already reconnected
+        r.players = r.players.filter(pl => pl.id !== socket.id);
+        if (r.players.length === 0) { clearTimeout(r.phaseTimer); deleteRoom(r.code); return; }
+        // Eliminate if in a life-based mode
+        if (r.lives?.[socket.id] !== undefined && !r.eliminated?.includes(socket.id)) {
+          r.eliminated = [...(r.eliminated || []), socket.id];
+        }
+        broadcastRoomUpdate(r);
+        const stillActive = activePlayers(r);
+        if (stillActive.length <= 1 && r.phase !== PHASES.LOBBY && r.phase !== PHASES.GAME_OVER) {
+          endGame(r);
+        } else if (stillActive.length > 0 && stillActive.every(p2 => p2.submitted)) {
+          if (r.phase === PHASES.QUESTION)          revealAnswers(r);
+          else if (r.phase === PHASES.REACT_QUESTION) revealReactionAnswers(r);
+          else if (r.phase === PHASES.CHAIN_QUESTION)  revealChainAnswer(r);
+        }
+      }, 60000);
     });
   });
 };

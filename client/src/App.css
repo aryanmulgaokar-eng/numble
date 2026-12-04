@@ -324,6 +324,41 @@ ul { list-style: none; }
 .host-badge { background: rgba(108,99,255,0.2); color: var(--accent); }
 .you-badge  { background: rgba(34,211,160,0.15); color: var(--success); }
 
+.spectator-list {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  align-items: center;
+  margin-top: 10px;
+  padding-top: 10px;
+  border-top: 1px solid var(--border);
+}
+.spectator-list-label { font-size: 0.72rem; color: var(--text-muted); }
+.spectator-chip {
+  font-size: 0.72rem;
+  background: rgba(255,255,255,0.07);
+  border-radius: 20px;
+  padding: 2px 8px;
+  color: var(--text-muted);
+}
+.spectator-toggle-row {
+  margin-top: 10px;
+  display: flex;
+  justify-content: flex-end;
+}
+.btn-spectator {
+  font-size: 0.75rem;
+  background: none;
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  padding: 5px 12px;
+  color: var(--text-muted);
+  cursor: pointer;
+  transition: border-color 0.2s, color 0.2s;
+}
+.btn-spectator:hover { border-color: var(--accent); color: var(--text); }
+.btn-spectator.btn-spectator-join { border-color: var(--success); color: var(--success); }
+
 .round-options {
   display: flex;
   gap: 8px;

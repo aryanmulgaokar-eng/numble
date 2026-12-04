@@ -18,6 +18,8 @@ app.use(express.json());
 const httpServer = createServer(app);
 const io = new Server(httpServer, {
   cors: isProduction ? false : { origin: "http://localhost:5174", credentials: true },
+  pingTimeout: 120000,   // 2 min — survives phone app-switching
+  pingInterval: 25000,
 });
 
 registerSocketHandlers(io);

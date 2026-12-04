@@ -39,7 +39,9 @@ export default function BombRevealScreen() {
     >
       {result ? (
         <div className={`bomb-turn-result ${result.survived ? "turn-safe" : "turn-fail"}`}>
-          <div className="btr-icon">{result.survived ? "🛡️" : "💥"}</div>
+          <div className="btr-icon">
+            {result.survived ? "🛡️" : <span key={result.playerId} className="star-nova">⭐</span>}
+          </div>
           <div className="btr-name">
             {holderPlayer?.emoji} {holderPlayer?.name ?? "?"}
           </div>

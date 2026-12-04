@@ -15,13 +15,14 @@ function useCountdown(deadline) {
   return ms;
 }
 
-function PufferCircle({ players, selfId, lives, maxLives, eliminated, bombHolder, bombTyping }) {
+function PufferCircle({ players, selfId, lives, maxLives, eliminated, bombHolder, bombTyping, secsLeft }) {
   const n = players.length;
   const R = n <= 2 ? 80 : n <= 3 ? 90 : n <= 4 ? 98 : n <= 5 ? 110 : n <= 6 ? 118 : 124;
+  const starClass = secsLeft <= 3 ? "star-critical" : secsLeft <= 5 ? "star-warning" : "";
 
   return (
     <div className="puffer-arena">
-      <div className="puffer-center-label">🐡</div>
+      <div className={`puffer-center-label${starClass ? ` ${starClass}` : ""}`}>⭐</div>
       {players.map((p, i) => {
         const angle = (i / n) * 2 * Math.PI - Math.PI / 2;
         const x = Math.cos(angle) * R;
@@ -127,6 +128,7 @@ export default function BombScreen() {
         eliminated={room.eliminated || []}
         bombHolder={room.bombHolder}
         bombTyping={room.bombTyping}
+        secsLeft={secsLeft}
       />
 
       <div className="question-card bomb-question-card">

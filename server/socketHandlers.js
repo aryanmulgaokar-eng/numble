@@ -872,12 +872,15 @@ module.exports = function registerSocketHandlers(io) {
       broadcastRoomUpdate(room);
 
       // If disconnect was the last unsubmitted player, advance immediately
-      if (room.phase === PHASES.REACT_QUESTION) {
+      if (room.phase === PHASES.QUESTION || room.phase === PHASES.REACT_QUESTION || room.phase === PHASES.CHAIN_QUESTION) {
         const stillActive = activePlayers(room);
-        if (stillActive.length > 0 && stillActive.every(p => p.submitted)) revealReactionAnswers(room);
-      } else if (room.phase === PHASES.CHAIN_QUESTION) {
-        const stillActive = activePlayers(room);
-        if (stillActive.length > 0 && stillActive.every(p => p.submitted)) revealChainAnswer(room);
+        if (stillActive.length <= 1 && room.phase !== PHASES.GAME_OVER) {
+          endGame(room);
+        } else if (stillActive.length > 0 && stillActive.every(p => p.submitted)) {
+          if (room.phase === PHASES.QUESTION)          revealAnswers(room);
+          else if (room.phase === PHASES.REACT_QUESTION) revealReactionAnswers(room);
+          else if (room.phase === PHASES.CHAIN_QUESTION)  revealChainAnswer(room);
+        }
       }
 
       // Schedule actual removal after 60s grace period
@@ -888,6 +891,11 @@ module.exports = function registerSocketHandlers(io) {
         if (!p) return; // already reconnected
         r.players = r.players.filter(pl => pl.id !== socket.id);
         if (r.players.length === 0) { clearTimeout(r.phaseTimer); deleteRoom(r.code); return; }
+        // Reassign host if needed (edge case: host was sole non-disconnected player)
+        if (r.hostId === socket.id) {
+          const next = r.players.find(pl => !pl.disconnected);
+          if (next) r.hostId = next.id;
+        }
         // Eliminate if in a life-based mode
         if (r.lives?.[socket.id] !== undefined && !r.eliminated?.includes(socket.id)) {
           r.eliminated = [...(r.eliminated || []), socket.id];

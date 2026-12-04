@@ -103,7 +103,6 @@ export default function PracticeScreen({ onBack }) {
             <div className="practice-label">Can you estimate this?</div>
             <p className="question-text">{question.question}</p>
             {question.unit && <p className="unit-hint">Answer in: <strong>{question.unit}</strong></p>}
-            {question.hint && <p className="magnitude-hint">💡 {question.hint}</p>}
           </div>
 
           <form onSubmit={handleSubmit} className="answer-form">

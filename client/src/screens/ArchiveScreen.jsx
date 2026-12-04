@@ -278,7 +278,6 @@ export default function ArchiveScreen({ onBack }) {
       <div className="question-card">
         <p className="question-text">{q?.question}</p>
         {q?.unit && <p className="unit-hint">Answer in: <strong>{q.unit}</strong></p>}
-        {q?.hint && <p className="magnitude-hint">💡 {q.hint}</p>}
       </div>
 
       <form onSubmit={handleSubmit} className="answer-form">

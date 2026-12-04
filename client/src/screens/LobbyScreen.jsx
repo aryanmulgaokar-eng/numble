@@ -180,8 +180,8 @@ export default function LobbyScreen() {
                   </SettingsRow>
                   <SettingsRow label="Life regen" hint="pts earned to regain 1 life">
                     <PillRow
-                      options={[0, 300, 500, 750, 1000]}
-                      labels={["OFF", "300", "500", "750", "1000"]}
+                      options={[0, 500, 750, 1000]}
+                      labels={["OFF", "500", "750", "1000"]}
                       value={s.regenThreshold ?? 500}
                       onChange={v => update("regenThreshold", v)}
                     />
@@ -194,9 +194,9 @@ export default function LobbyScreen() {
               {mode === "standard" && (
                 <SettingsRow label="Question time">
                   <PillRow
-                    options={[30, 45, 60, 90, 120]}
-                    labels={["30s", "45s", "60s", "90s", "2m"]}
-                    value={s.questionTime ?? 60}
+                    options={[8, 10, 12, 15, 20]}
+                    labels={["8s", "10s", "12s", "15s", "20s"]}
+                    value={s.questionTime ?? 15}
                     onChange={v => update("questionTime", v)}
                   />
                 </SettingsRow>
@@ -215,9 +215,9 @@ export default function LobbyScreen() {
               {mode === "reaction" && (
                 <SettingsRow label="Answer time">
                   <PillRow
-                    options={[15, 20, 30, 45, 60]}
-                    labels={["15s", "20s", "30s", "45s", "60s"]}
-                    value={s.reactionTime ?? 20}
+                    options={[5, 8, 10, 12, 15]}
+                    labels={["5s", "8s", "10s", "12s", "15s"]}
+                    value={s.reactionTime ?? 10}
                     onChange={v => update("reactionTime", v)}
                   />
                 </SettingsRow>

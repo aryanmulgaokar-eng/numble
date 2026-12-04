@@ -177,7 +177,7 @@ module.exports = function registerSocketHandlers(io) {
     room.currentQuestion = { question: q.question, unit: q.unit, hint: q.hint };
     room.correctAnswer = q.answer;
     room.phase = PHASES.QUESTION;
-    const qMs = (room.settings?.questionTime ?? 60) * 1000;
+    const qMs = (room.settings?.questionTime ?? 15) * 1000;
     room.phaseDuration = qMs;
     room.phaseDeadline = Date.now() + qMs;
     broadcastRoomUpdate(room);
@@ -324,7 +324,7 @@ module.exports = function registerSocketHandlers(io) {
     room.currentQuestion = { question: q.question, unit: q.unit, hint: q.hint };
     room.correctAnswer = q.answer;
     room.phase = PHASES.REACT_QUESTION;
-    const reactMs = (room.settings?.reactionTime ?? 20) * 1000;
+    const reactMs = (room.settings?.reactionTime ?? 10) * 1000;
     room.phaseDuration = reactMs;
     room.phaseDeadline = Date.now() + reactMs;
 
@@ -577,9 +577,9 @@ module.exports = function registerSocketHandlers(io) {
       const s = room.settings;
       if (Number.isInteger(settings.startLives))       s.startLives      = Math.min(5, Math.max(1, settings.startLives));
       if (typeof settings.regenThreshold === "number") s.regenThreshold  = Math.min(1000, Math.max(0, Math.round(settings.regenThreshold)));
-      if (typeof settings.questionTime === "number")   s.questionTime    = Math.min(120, Math.max(15, Math.round(settings.questionTime)));
+      if (typeof settings.questionTime === "number")   s.questionTime    = Math.min(20, Math.max(5, Math.round(settings.questionTime)));
       if (typeof settings.bombTime === "number")       s.bombTime        = Math.min(30, Math.max(5, Math.round(settings.bombTime)));
-      if (typeof settings.reactionTime === "number")   s.reactionTime    = Math.min(60, Math.max(10, Math.round(settings.reactionTime)));
+      if (typeof settings.reactionTime === "number")   s.reactionTime    = Math.min(15, Math.max(5, Math.round(settings.reactionTime)));
       if (typeof settings.chainTime === "number")      s.chainTime       = Math.min(30, Math.max(5, Math.round(settings.chainTime)));
       if (typeof settings.chainHLBonus === "number")   s.chainHLBonus    = Math.min(100, Math.max(10, Math.round(settings.chainHLBonus)));
       if (Number.isInteger(settings.maxPlayers))       s.maxPlayers      = Math.min(20, Math.max(2, settings.maxPlayers));

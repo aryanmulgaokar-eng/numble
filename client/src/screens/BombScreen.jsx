@@ -17,13 +17,17 @@ function useCountdown(deadline) {
 
 const ARENA = 270;
 
-function PufferCircle({ players, selfId, lives, maxLives, eliminated, bombSurvived, bombTyping }) {
+function PufferCircle({ players, selfId, lives, maxLives, eliminated, bombSurvived, bombTyping, question, unit }) {
   const n = players.length;
-  const R = n <= 2 ? 80 : n <= 3 ? 90 : n <= 4 ? 98 : n <= 5 ? 104 : n <= 6 ? 108 : 112;
+  const R = n <= 2 ? 80 : n <= 3 ? 90 : n <= 4 ? 98 : n <= 5 ? 110 : n <= 6 ? 118 : 124;
 
   return (
     <div className="puffer-arena">
-      <div className="puffer-fish">🐡</div>
+      <div className="puffer-center-question">
+        <span className="puffer-fish-small">🐡</span>
+        <p className="puffer-center-text">{question}</p>
+        {unit && <p className="puffer-center-unit">{unit}</p>}
+      </div>
       {players.map((p, i) => {
         const angle = (i / n) * 2 * Math.PI - Math.PI / 2;
         const x = Math.cos(angle) * R;
@@ -139,12 +143,9 @@ export default function BombScreen() {
         eliminated={room.eliminated || []}
         bombSurvived={room.bombSurvived}
         bombTyping={room.bombTyping}
+        question={question}
+        unit={unit}
       />
-
-      <div className="question-card bomb-question-card">
-        <p className="question-text">{question}</p>
-        {unit && <p className="unit-hint">Answer in: <strong>{unit}</strong></p>}
-      </div>
 
       {isEliminated ? (
         <div className="eliminated-watch">

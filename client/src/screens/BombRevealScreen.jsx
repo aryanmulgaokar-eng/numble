@@ -78,7 +78,7 @@ export default function BombRevealScreen() {
         {sorted.map((p, i) => {
           const survived = room.bombSurvived?.[p.id];
           const pts = room.roundScores?.[p.id] ?? 0;
-          const guess = room.answers?.[p.id];
+          const hasAttempted = p.id in (room.answers ?? {});
           const isSelf = p.id === selfId;
           const isElim = (room.eliminated || []).includes(p.id);
 
@@ -96,9 +96,7 @@ export default function BombRevealScreen() {
                   {p.emoji} {p.name}{isSelf ? " (you)" : ""}{isElim ? " 💀" : ""}
                 </span>
                 <span className="prr-detail">
-                  {guess !== null && guess !== undefined
-                    ? `${formatNum(guess)}${unit ? ` ${unit}` : ""} · ${pts} pts`
-                    : "No answer"}
+                  {survived ? `${pts} pts` : hasAttempted ? "Did not reach threshold" : "No answer"}
                 </span>
               </div>
               <div className="prr-lives">

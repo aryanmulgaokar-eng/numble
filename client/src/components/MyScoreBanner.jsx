@@ -1,5 +1,20 @@
 import { useEffect, useRef, useState } from "react";
 
+const TIERS = [
+  { min: 100, emoji: "🎯", phrase: "EXACT!",     cls: "banner-exact" },
+  { min: 90,  emoji: "🔥", phrase: "SO CLOSE!",  cls: "banner-great" },
+  { min: 75,  emoji: "⚡", phrase: "GREAT!",     cls: "banner-great" },
+  { min: 50,  emoji: "👍", phrase: "NOT BAD!",   cls: "banner-good"  },
+  { min: 25,  emoji: "😬", phrase: "WAY OFF!",   cls: "banner-ok"    },
+  { min: 1,   emoji: "💀", phrase: "JUST MISSED", cls: "banner-ok"   },
+  { min: 0,   emoji: "💀", phrase: "NO POINTS",  cls: "banner-zero"  },
+];
+
+function getTier(pts, zapped) {
+  if (zapped) return { emoji: "⚡", phrase: "ZAPPED! −1 LIFE", cls: "banner-zap" };
+  return TIERS.find(t => pts >= t.min) || TIERS[TIERS.length - 1];
+}
+
 export default function MyScoreBanner({ pts, zapped = false }) {
   const [displayed, setDisplayed] = useState(0);
   const [visible, setVisible] = useState(false);
@@ -25,23 +40,13 @@ export default function MyScoreBanner({ pts, zapped = false }) {
     return () => clearTimeout(t);
   }, [pts]);
 
-  const tierClass =
-    zapped      ? "banner-zap"   :
-    pts === 100 ? "banner-exact" :
-    pts >= 75   ? "banner-great" :
-    pts >= 50   ? "banner-good"  :
-    pts > 0     ? "banner-ok"    : "banner-zero";
+  const tier = getTier(pts, zapped);
 
   return (
-    <div className={`my-score-banner${visible ? " banner-visible" : ""} ${tierClass}`}>
-      {zapped ? (
-        <span className="banner-zap-label">⚡ Zapped! −1 life</span>
-      ) : (
-        <>
-          <span className="banner-sub">You earned this round</span>
-          <span className="banner-pts">+{displayed} pts</span>
-        </>
-      )}
+    <div className={`my-score-banner${visible ? " banner-visible" : ""} ${tier.cls}`}>
+      <span className="banner-emoji">{tier.emoji}</span>
+      <span className="banner-phrase">{tier.phrase}</span>
+      <span className="banner-pts">+{displayed} pts</span>
     </div>
   );
 }

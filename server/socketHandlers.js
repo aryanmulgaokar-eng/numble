@@ -80,6 +80,7 @@ function roomSnapshot(room, forPlayerId) {
     // Settings & regen
     settings: room.settings || {},
     regenProgress: room.regenProgress || {},
+    regenSegments: room.regenSegments || {},
     regenPlayers: room.regenPlayers || [],
   };
 }
@@ -99,10 +100,12 @@ module.exports = function registerSocketHandlers(io) {
     room.lives = {};
     room.eliminated = [];
     room.regenProgress = {};
+    room.regenSegments = {};
     room.regenPlayers = [];
     for (const p of room.players) {
       room.lives[p.id] = startLives;
       room.regenProgress[p.id] = 0;
+      room.regenSegments[p.id] = [];
     }
   }
 
@@ -131,11 +134,15 @@ module.exports = function registerSocketHandlers(io) {
     if (threshold <= 0 || !room.lives || room.lives[playerId] === undefined) return;
 
     room.regenProgress[playerId] = (room.regenProgress[playerId] || 0) + pts;
+    if (!room.regenSegments) room.regenSegments = {};
+    if (!room.regenSegments[playerId]) room.regenSegments[playerId] = [];
+    room.regenSegments[playerId].push(pts);
     const maxLives = room.settings?.startLives ?? 3;
 
     if (room.lives[playerId] > 0 && room.lives[playerId] < maxLives && room.regenProgress[playerId] >= threshold) {
       room.lives[playerId] += 1;
       room.regenProgress[playerId] = 0;
+      room.regenSegments[playerId] = [];
       if (!room.regenPlayers) room.regenPlayers = [];
       if (!room.regenPlayers.includes(playerId)) room.regenPlayers.push(playerId);
     }
@@ -706,6 +713,7 @@ module.exports = function registerSocketHandlers(io) {
       room.lives = {};
       room.eliminated = [];
       room.regenProgress = {};
+      room.regenSegments = {};
       room.regenPlayers = [];
       room.bombHolder = null;
       room.bombSurvived = {};

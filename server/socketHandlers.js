@@ -58,7 +58,7 @@ function roomSnapshot(room, forPlayerId) {
     gameMode: room.gameMode || "standard",
     lives: room.lives || {},
     eliminated: room.eliminated || [],
-    activePlayerCount: (room.players || []).filter(p => !(room.eliminated || []).includes(p.id)).length,
+    activePlayerCount: (room.players || []).filter(p => !(room.eliminated || []).includes(p.id) && !p.disconnected).length,
     // Bomb mode (turn-based puffer party)
     bombHolder: room.bombHolder ?? null,
     isBombHolder: forPlayerId === room.bombHolder,
@@ -863,13 +863,22 @@ module.exports = function registerSocketHandlers(io) {
       // Advance phase-specific logic (treat as forfeit for their turn)
       if (room.bombTyping) room.bombTyping = room.bombTyping.filter(id => id !== socket.id);
       if (room.phase === PHASES.BOMB_QUESTION && room.bombHolder === socket.id) {
-        loseLife(room, socket.id);
+        // revealBombTurn(false) already calls loseLife internally — don't double-lose
         revealBombTurn(room, false);
       } else if (room.phase === PHASES.CHAIN_QUESTION && room.chainHolder === socket.id) {
         revealChainAnswer(room);
       }
 
       broadcastRoomUpdate(room);
+
+      // If disconnect was the last unsubmitted player, advance immediately
+      if (room.phase === PHASES.REACT_QUESTION) {
+        const stillActive = activePlayers(room);
+        if (stillActive.length > 0 && stillActive.every(p => p.submitted)) revealReactionAnswers(room);
+      } else if (room.phase === PHASES.CHAIN_QUESTION) {
+        const stillActive = activePlayers(room);
+        if (stillActive.length > 0 && stillActive.every(p => p.submitted)) revealChainAnswer(room);
+      }
 
       // Schedule actual removal after 60s grace period
       player.disconnectTimer = setTimeout(() => {

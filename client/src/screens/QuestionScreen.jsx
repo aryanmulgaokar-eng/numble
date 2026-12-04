@@ -85,7 +85,6 @@ export default function QuestionScreen() {
       <div className="question-card">
         <p className="question-text">{question}</p>
         {unit && <p className="unit-hint">Answer in: <strong>{unit}</strong></p>}
-        {hint && <p className="magnitude-hint">💡 {hint}</p>}
       </div>
 
       <div className="submit-tally">

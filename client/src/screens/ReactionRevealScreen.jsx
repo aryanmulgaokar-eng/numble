@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from "react";
 import { useGame } from "../GameContext";
 import { Lives, RegenBar } from "../components/Lives";
 import PointsBadge from "../components/PointsBadge";
+import MyScoreBanner from "../components/MyScoreBanner";
 import { playPtsForScore, playPointsZap } from "../sounds";
 import useAutoAdvance from "../hooks/useAutoAdvance";
 
@@ -60,6 +61,8 @@ export default function ReactionRevealScreen() {
         <span className="mode-badge">⚡ Chain Reaction</span>
       </div>
 
+      <MyScoreBanner pts={myPts} zapped={wasZapped} />
+
       <div className="answer-reveal-card">
         <p className="reveal-question">{question}</p>
         <div className="correct-answer">
@@ -69,12 +72,6 @@ export default function ReactionRevealScreen() {
           </span>
         </div>
       </div>
-
-      {wasZapped && (
-        <div className="zap-banner">
-          ⚡ You got zapped! −1 life
-        </div>
-      )}
 
       <div className="results-list">
         {sorted.map((p, i) => {

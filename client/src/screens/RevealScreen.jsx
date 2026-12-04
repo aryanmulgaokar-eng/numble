@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from "react";
 import { useGame } from "../GameContext";
 import PointsBadge from "../components/PointsBadge";
+import MyScoreBanner from "../components/MyScoreBanner";
 import { playPtsForScore } from "../sounds";
 import useAutoAdvance from "../hooks/useAutoAdvance";
 
@@ -62,6 +63,8 @@ export default function RevealScreen() {
       <div className="q-header">
         <span className="round-badge">Round {room.roundNumber} of {room.totalRounds}</span>
       </div>
+
+      <MyScoreBanner pts={myPts} />
 
       <div className="answer-reveal-card">
         <p className="reveal-question">{question}</p>

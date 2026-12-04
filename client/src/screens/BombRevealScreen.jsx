@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from "react";
 import { useGame } from "../GameContext";
 import { Lives, RegenBar } from "../components/Lives";
+import MyScoreBanner from "../components/MyScoreBanner";
 import { playPtsForScore, playPointsZap } from "../sounds";
 import useAutoAdvance from "../hooks/useAutoAdvance";
 
@@ -53,6 +54,8 @@ export default function BombRevealScreen() {
       <div className="q-header">
         <span className="round-badge">Round {room.roundNumber} of {room.totalRounds}</span>
       </div>
+
+      <MyScoreBanner pts={iAmHolder ? holderScore : 0} zapped={exploded && iAmHolder} />
 
       <div className="answer-reveal-card">
         <p className="reveal-question">{question}</p>

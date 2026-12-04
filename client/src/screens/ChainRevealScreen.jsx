@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from "react";
 import { useGame } from "../GameContext";
 import { Lives, RegenBar } from "../components/Lives";
 import PointsBadge from "../components/PointsBadge";
+import MyScoreBanner from "../components/MyScoreBanner";
 import { playPtsForScore, playPointsZap } from "../sounds";
 import useAutoAdvance from "../hooks/useAutoAdvance";
 
@@ -61,6 +62,8 @@ export default function ChainRevealScreen() {
         <span className="round-badge">Round {room.roundNumber} of {room.totalRounds}</span>
         <span className="mode-badge">🔗 Cosmic Chain</span>
       </div>
+
+      <MyScoreBanner pts={myPts} zapped={wasZapped} />
 
       <div className="answer-reveal-card">
         <p className="reveal-question">{question}</p>

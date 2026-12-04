@@ -1,17 +1,17 @@
 import { useEffect, useRef, useState } from "react";
 
 const TIERS = [
-  { min: 100, emoji: "🎯", phrase: "EXACT!",     cls: "banner-exact" },
-  { min: 90,  emoji: "🔥", phrase: "SO CLOSE!",  cls: "banner-great" },
-  { min: 75,  emoji: "⚡", phrase: "GREAT!",     cls: "banner-great" },
-  { min: 50,  emoji: "👍", phrase: "NOT BAD!",   cls: "banner-good"  },
-  { min: 25,  emoji: "😬", phrase: "WAY OFF!",   cls: "banner-ok"    },
-  { min: 1,   emoji: "💀", phrase: "JUST MISSED", cls: "banner-ok"   },
-  { min: 0,   emoji: "💀", phrase: "NO POINTS",  cls: "banner-zero"  },
+  { min: 100, emoji: "🎯", phrase: "NUMBLE!",    cls: "banner-exact" },
+  { min: 90,  emoji: "🔥", phrase: "ON FIRE!",   cls: "banner-great" },
+  { min: 75,  emoji: "⚡", phrase: "SHARP!",     cls: "banner-great" },
+  { min: 50,  emoji: "🧠", phrase: "NOT BAD!",   cls: "banner-good"  },
+  { min: 25,  emoji: "📉", phrase: "WAY OFF!",   cls: "banner-ok"    },
+  { min: 1,   emoji: "😬", phrase: "ROUGH!",     cls: "banner-ok"    },
+  { min: 0,   emoji: "💀", phrase: "TOTAL MISS", cls: "banner-zero"  },
 ];
 
 function getTier(pts, zapped) {
-  if (zapped) return { emoji: "⚡", phrase: "ZAPPED! −1 LIFE", cls: "banner-zap" };
+  if (zapped) return { emoji: "💥", phrase: "ZAPPED! −1 LIFE", cls: "banner-zap" };
   return TIERS.find(t => pts >= t.min) || TIERS[TIERS.length - 1];
 }
 

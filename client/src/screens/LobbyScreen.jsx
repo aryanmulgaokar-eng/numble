@@ -180,9 +180,9 @@ export default function LobbyScreen() {
                   </SettingsRow>
                   <SettingsRow label="Life regen" hint="pts earned to regain 1 life">
                     <PillRow
-                      options={[0, 100, 150, 200, 300]}
-                      labels={["OFF", "100", "150", "200", "300"]}
-                      value={s.regenThreshold ?? 150}
+                      options={[0, 300, 500, 750, 1000]}
+                      labels={["OFF", "300", "500", "750", "1000"]}
+                      value={s.regenThreshold ?? 500}
                       onChange={v => update("regenThreshold", v)}
                     />
                   </SettingsRow>
@@ -261,8 +261,8 @@ export default function LobbyScreen() {
             }
             <span>{room.isPublic ? "🌐 Public" : "🔒 Private"}</span>
             {isLifeMode && <><span>·</span><span>❤️ ×{s.startLives ?? 3}</span></>}
-            {isLifeMode && (s.regenThreshold ?? 150) > 0 && (
-              <><span>·</span><span>💚 regen @{s.regenThreshold ?? 150}pts</span></>
+            {isLifeMode && (s.regenThreshold ?? 500) > 0 && (
+              <><span>·</span><span>💚 regen @{s.regenThreshold ?? 500}pts</span></>
             )}
           </div>
           <span className="hint-text" style={{ fontSize: "0.78rem" }}>Waiting for host to start…</span>

@@ -32,7 +32,7 @@ function createRoom(hostSocketId, hostName) {
     // Customizable settings (host can change in lobby)
     settings: {
       startLives: 3,
-      regenThreshold: 150,  // 0 = disabled; pts to earn 1 life back
+      regenThreshold: 500,  // 0 = disabled; pts to earn 1 life back
       questionTime: 60,     // seconds
       bombTime: 8,
       reactionTime: 20,

@@ -9,10 +9,10 @@ function copyCode(code) {
 }
 
 const GAME_MODES = [
-  { id: "standard", icon: "⭐", name: "Standard",      desc: "Everyone answers, highest score wins" },
-  { id: "bomb",     icon: "💣", name: "Numble Bomb",   desc: "Hot potato — answer before it explodes! 3 lives" },
-  { id: "reaction", icon: "⚡", name: "Chain Reaction", desc: "Everyone answers — lowest score gets zapped. 3 lives" },
-  { id: "chain",    icon: "🔗", name: "Cosmic Chain",  desc: "Predict Higher or Lower + answer it. 3 lives" },
+  { id: "standard", icon: "⭐", name: "Standard",      desc: "Everyone answers — most accurate score wins each round" },
+  { id: "bomb",     icon: "💣", name: "Numble Bomb",   desc: "Take turns answering clockwise. Survive your timer or lose a life. Last player standing wins!" },
+  { id: "reaction", icon: "⚡", name: "Chain Reaction", desc: "Everyone answers at once — lowest scorer gets zapped. Last player standing wins!" },
+  { id: "chain",    icon: "🔗", name: "Cosmic Chain",  desc: "Predict Higher or Lower, then prove it. Wrong prediction loses a life!" },
 ];
 
 function PillRow({ options, labels, value, onChange }) {
@@ -48,7 +48,7 @@ export default function LobbyScreen() {
   const { room, selfId, setRounds, setGameMode, setPublic, setSettings, startGame, error } = useGame();
   const isHost = selfId === room.hostId;
   const [copied, setCopied] = useState(false);
-  const [settingsOpen, setSettingsOpen] = useState(false);
+  const [settingsOpen, setSettingsOpen] = useState(true);
 
   const s = room.settings || {};
   const mode = room.gameMode || "standard";
@@ -116,7 +116,7 @@ export default function LobbyScreen() {
         </div>
       </div>
 
-      {isHost && (
+      {isHost && mode !== "bomb" && (
         <div className="card">
           <h2 className="card-title">Rounds</h2>
           <div className="round-options">
@@ -134,6 +134,13 @@ export default function LobbyScreen() {
           <p className="hint-text">{room.totalRounds} rounds selected</p>
         </div>
       )}
+      {isHost && mode === "bomb" && (
+        <div className="card">
+          <p className="hint-text" style={{ textAlign: "center", padding: "8px 0" }}>
+            💣 Numble Bomb has no rounds — play continues until one player remains
+          </p>
+        </div>
+      )}
 
       {/* Advanced Settings — host only */}
       {isHost && (
@@ -144,7 +151,7 @@ export default function LobbyScreen() {
             onClick={() => setSettingsOpen(!settingsOpen)}
             aria-expanded={settingsOpen}
           >
-            <span>⚙️ Advanced Settings</span>
+            <span>⚙️ Settings</span>
             <span className="settings-chevron">{settingsOpen ? "▲" : "▼"}</span>
           </button>
 
@@ -225,27 +232,6 @@ export default function LobbyScreen() {
                 </SettingsRow>
               )}
 
-              {/* Bomb-specific: fuse range */}
-              {mode === "bomb" && (
-                <>
-                  <div className="settings-divider">Bomb Fuse</div>
-                  <SettingsRow label="Min fuse" hint="rounds before bomb can explode">
-                    <PillRow
-                      options={[1, 2, 3, 4, 5]}
-                      value={s.bombFuseMin ?? 3}
-                      onChange={v => update("bombFuseMin", v)}
-                    />
-                  </SettingsRow>
-                  <SettingsRow label="Max fuse" hint="max rounds before guaranteed explode">
-                    <PillRow
-                      options={[2, 3, 4, 5, 6, 8]}
-                      value={s.bombFuseMax ?? 6}
-                      onChange={v => update("bombFuseMax", v)}
-                    />
-                  </SettingsRow>
-                </>
-              )}
-
               {/* Chain-specific: H/L bonus */}
               {mode === "chain" && (
                 <>
@@ -268,8 +254,10 @@ export default function LobbyScreen() {
       {!isHost && (
         <div className="card settings-preview">
           <div className="settings-summary-row">
-            <span>{room.totalRounds} rounds</span>
-            <span>·</span>
+            {mode !== "bomb"
+              ? <><span>{room.totalRounds} rounds</span><span>·</span></>
+              : <><span>💣 Last player standing</span><span>·</span></>
+            }
             <span>{room.isPublic ? "🌐 Public" : "🔒 Private"}</span>
             {isLifeMode && <><span>·</span><span>❤️ ×{s.startLives ?? 3}</span></>}
             {isLifeMode && (s.regenThreshold ?? 150) > 0 && (

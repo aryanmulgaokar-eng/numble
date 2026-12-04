@@ -54,11 +54,26 @@ function SettingsRow({ label, hint, children }) {
 }
 
 export default function LobbyScreen() {
-  const { room, selfId, setRounds, setGameMode, setPublic, setSettings, setSpectator, kickPlayer, startGame, error } = useGame();
+  const { room, selfId, setRounds, setGameMode, setPublic, setSettings, setSpectator, kickPlayer, renameSelf, startGame, error } = useGame();
   const isHost = selfId === room.hostId;
   const [copied, setCopied] = useState(false);
   const [settingsOpen, setSettingsOpen] = useState(true);
   const [htpOpen, setHtpOpen] = useState(false);
+  const [editingName, setEditingName] = useState(false);
+  const [nameDraft, setNameDraft] = useState("");
+
+  function startEditName() {
+    const me = room.players.find(p => p.id === selfId);
+    setNameDraft(me?.name ?? "");
+    setEditingName(true);
+  }
+
+  function submitName(e) {
+    e && e.preventDefault();
+    const trimmed = nameDraft.trim();
+    if (trimmed) renameSelf(trimmed);
+    setEditingName(false);
+  }
 
   const s = room.settings || {};
   const mode = room.gameMode || "standard";
@@ -99,18 +114,40 @@ export default function LobbyScreen() {
       <div className="card">
         <h2 className="card-title">Players ({room.players.length}{s.maxPlayers && s.maxPlayers < 20 ? `/${s.maxPlayers}` : ""})</h2>
         <ul className="player-list">
-          {room.players.map((p) => (
-            <li key={p.id} className={`player-row${p.disconnected ? " disconnected" : ""}`}>
-              <span className="player-emoji">{p.emoji || "🎯"}</span>
-              <span className="player-name">{p.name}</span>
-              {p.id === room.hostId && <span className="host-badge">Host</span>}
-              {p.id === selfId && <span className="you-badge">You</span>}
-              {p.disconnected && <span className="disconnected-tag">away</span>}
-              {isHost && p.id !== selfId && !p.disconnected && (
-                <button type="button" className="kick-btn" title={`Kick ${p.name}`} onClick={() => kickPlayer(p.id)}>✕</button>
-              )}
-            </li>
-          ))}
+          {room.players.map((p) => {
+            const isSelf = p.id === selfId;
+            return (
+              <li key={p.id} className={`player-row${p.disconnected ? " disconnected" : ""}`}>
+                <span className="player-emoji">{p.emoji || "🎯"}</span>
+                {isSelf && editingName ? (
+                  <form onSubmit={submitName} className="rename-form">
+                    <input
+                      className="rename-input"
+                      value={nameDraft}
+                      onChange={e => setNameDraft(e.target.value)}
+                      maxLength={20}
+                      autoFocus
+                      onBlur={submitName}
+                    />
+                    <button type="submit" className="rename-confirm">✓</button>
+                  </form>
+                ) : (
+                  <>
+                    <span className="player-name">{p.name}</span>
+                    {p.id === room.hostId && <span className="host-badge">Host</span>}
+                    {isSelf && <span className="you-badge">You</span>}
+                    {p.disconnected && <span className="disconnected-tag">away</span>}
+                    {isSelf && !editingName && (
+                      <button type="button" className="rename-btn" title="Change your name" onClick={startEditName}>✏️</button>
+                    )}
+                    {isHost && !isSelf && !p.disconnected && (
+                      <button type="button" className="kick-btn" title={`Kick ${p.name}`} onClick={() => kickPlayer(p.id)}>✕</button>
+                    )}
+                  </>
+                )}
+              </li>
+            );
+          })}
         </ul>
         {(room.spectators || []).length > 0 && (
           <div className="spectator-list">

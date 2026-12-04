@@ -34,12 +34,17 @@ export function GameProvider({ children }) {
       roomCodeRef.current = null;
       setError("You were removed from the lobby by the host.");
     }
+    function onRenameOk({ name }) {
+      if (credRef.current) credRef.current = { ...credRef.current, playerName: name };
+      try { localStorage.setItem("numble_name", name); } catch {}
+    }
 
     socket.on("connect", onConnect);
     socket.on("disconnect", onDisconnect);
     socket.on("room_update", onRoomUpdate);
     socket.on("error_message", onError);
     socket.on("kicked", onKicked);
+    socket.on("rename_ok", onRenameOk);
 
     // Page Visibility API: reconnect immediately when tab comes back
     function onVisibilityChange() {
@@ -55,6 +60,7 @@ export function GameProvider({ children }) {
       socket.off("room_update", onRoomUpdate);
       socket.off("error_message", onError);
       socket.off("kicked", onKicked);
+      socket.off("rename_ok", onRenameOk);
       document.removeEventListener("visibilitychange", onVisibilityChange);
     };
   }, []);
@@ -79,6 +85,7 @@ export function GameProvider({ children }) {
     setSettings: (settings) => socket.emit("set_settings", { settings }),
     setSpectator: (spectator) => socket.emit("set_spectator", { spectator }),
     kickPlayer: (playerId) => socket.emit("kick_player", { playerId }),
+    renameSelf: (name) => socket.emit("rename", { name }),
     startGame: () => socket.emit("start_game"),
     submitAnswer: (answer) => socket.emit("submit_answer", { answer }),
     signalBombTyping: () => socket.emit("bomb_typing"),

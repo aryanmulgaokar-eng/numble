@@ -45,6 +45,11 @@ export default function FinalScreen({ onHome }) {
   const myScore = room.players.find((p) => p.id === selfId)?.score ?? 0;
   const iWon = winner?.id === selfId;
 
+  // Session record — only show if more than 1 game has been played
+  const rec = room.sessionRecord || {};
+  const recEntries = Object.values(rec).filter(r => r.games > 0);
+  const showRecord = recEntries.some(r => r.games > 1);
+
   useEffect(() => {
     if (soundFired.current) return;
     soundFired.current = true;
@@ -124,6 +129,27 @@ export default function FinalScreen({ onHome }) {
       <button type="button" className="share-btn" onClick={handleShare}>
         {shareState === "copied" ? "✓ Copied!" : navigator.share ? "📤 Share results" : "Share results"}
       </button>
+
+      {showRecord && (
+        <div className="card session-record-card">
+          <h2 className="card-title">Session record</h2>
+          <ul className="session-record-list">
+            {recEntries
+              .sort((a, b) => b.wins - a.wins || a.losses - b.losses)
+              .map((r, i) => {
+                const isSelf = room.players.find(p => p.id === selfId)?.name === r.name;
+                return (
+                  <li key={i} className={`session-record-row${isSelf ? " sr-self" : ""}`}>
+                    <span className="sr-name">{r.name}{isSelf ? " (you)" : ""}</span>
+                    <span className="sr-wins">🏆 {r.wins}W</span>
+                    <span className="sr-losses">💀 {r.losses}L</span>
+                    <span className="sr-games">{r.games} games</span>
+                  </li>
+                );
+              })}
+          </ul>
+        </div>
+      )}
 
       {(room.spectators || []).length > 0 && (
         <p className="final-spectators">

@@ -1,6 +1,7 @@
 const { createRoom, findPlayer, getRoom, deleteRoom } = require("./rooms");
 const { generateQuestion, QUESTION_BANK } = require("./questionGenerator");
 const { regionFromHeaders } = require("./region");
+const { isBadName } = require("./profanity");
 
 const PHASES = {
   LOBBY: "LOBBY",
@@ -82,6 +83,8 @@ function roomSnapshot(room, forPlayerId) {
     regenProgress: room.regenProgress || {},
     regenSegments: room.regenSegments || {},
     regenPlayers: room.regenPlayers || [],
+    // Session record (multi-game win/loss tracking)
+    sessionRecord: room.sessionRecord || {},
     // Spectators
     spectators: (room.spectators || []).map(s => ({ id: s.id, name: s.name, emoji: s.emoji })),
     isSpectator: !(room.players || []).find(p => p.id === forPlayerId),
@@ -173,6 +176,29 @@ module.exports = function registerSocketHandlers(io) {
     room.phase = PHASES.GAME_OVER;
     room.phaseDeadline = null;
     room.phaseDuration = null;
+
+    // ── Update session record ──────────────────────────────────────────────
+    if (!room.sessionRecord) room.sessionRecord = {};
+    const activeFinal = room.players.filter(p => !(room.eliminated || []).includes(p.id) && !p.disconnected);
+    const sorted = [...activeFinal].sort((a, b) => (b.score || 0) - (a.score || 0));
+    const topScore = sorted[0]?.score ?? 0;
+    // For life modes (bomb/reaction/chain), last survivor wins; use activeFinal
+    // For standard, highest score wins (ties share the win)
+    const isLifeMode = room.gameMode && room.gameMode !== "standard";
+    for (const p of room.players) {
+      if (!room.sessionRecord[p.id]) room.sessionRecord[p.id] = { name: p.name, wins: 0, losses: 0, games: 0 };
+      room.sessionRecord[p.id].name = p.name; // keep name current
+      room.sessionRecord[p.id].games += 1;
+      const isElimOrDisc = (room.eliminated || []).includes(p.id) || p.disconnected;
+      let won = false;
+      if (isLifeMode) {
+        won = !isElimOrDisc && activeFinal.length <= 1;
+      } else {
+        won = !isElimOrDisc && (p.score || 0) >= topScore && topScore > 0;
+      }
+      if (won) room.sessionRecord[p.id].wins += 1;
+      else room.sessionRecord[p.id].losses += 1;
+    }
     broadcastRoomUpdate(room);
   }
 
@@ -546,6 +572,7 @@ module.exports = function registerSocketHandlers(io) {
     socket.on("create_room", ({ playerName, emoji } = {}) => {
       const name = typeof playerName === "string" ? playerName.trim().slice(0, 20) : "";
       if (!name) return fail("Enter a name to create a room.");
+      if (isBadName(name)) return fail("That name isn't allowed — please pick another.");
       const room = createRoom(socket.id, name);
       room.players[0].emoji = safeEmoji(emoji);
       room.region = regionFromHeaders(socket.handshake.headers);
@@ -596,6 +623,7 @@ module.exports = function registerSocketHandlers(io) {
       if (room.players.find((p) => p.name.toLowerCase() === name.toLowerCase())) {
         return fail("That name is already taken.");
       }
+      if (isBadName(name)) return fail("That name isn't allowed — please pick another.");
       room.players.push({ id: socket.id, name, emoji: safeEmoji(emoji), score: 0, submitted: false });
       socket.join(room.code);
       socket.data.roomCode = room.code;
@@ -661,6 +689,22 @@ module.exports = function registerSocketHandlers(io) {
       if (!target) return;
       room.players = room.players.filter(p => p.id !== playerId);
       io.to(playerId).emit("kicked"); // client handles by clearing room state
+      broadcastRoomUpdate(room);
+    });
+
+    socket.on("rename", ({ name } = {}) => {
+      const room = getMyRoom();
+      if (!room) return;
+      const newName = typeof name === "string" ? name.trim().slice(0, 20) : "";
+      if (!newName) return fail("Name can't be empty.");
+      if (isBadName(newName)) return fail("That name isn't allowed — please pick another.");
+      // Check taken by another player (not self)
+      const taken = room.players.find(p => p.id !== socket.id && p.name.toLowerCase() === newName.toLowerCase());
+      if (taken) return fail("That name is already taken.");
+      const player = room.players.find(p => p.id === socket.id);
+      if (!player) return;
+      player.name = newName;
+      socket.emit("rename_ok", { name: newName }); // client updates credRef
       broadcastRoomUpdate(room);
     });
 

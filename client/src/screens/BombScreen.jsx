@@ -3,6 +3,7 @@ import { useGame } from "../GameContext";
 import { Lives } from "../components/Lives";
 import { getTier } from "../scoreTiers";
 import { socket } from "../socket";
+import { playUrgent } from "../sounds";
 
 function useCountdown(deadline) {
   const [ms, setMs] = useState(deadline ? Math.max(0, deadline - Date.now()) : 0);
@@ -60,12 +61,13 @@ function PufferCircle({ players, selfId, lives, maxLives, eliminated, bombHolder
         const isElim = eliminated.includes(p.id);
         const isHolder = p.id === bombHolder;
         const isTyping = isHolder && (bombTyping || []).includes(p.id);
+        const isDisconnected = !!p.disconnected;
         const livesCount = lives?.[p.id] ?? maxLives;
 
         return (
           <div
             key={p.id}
-            className={`pfc-card${isSelf ? " pfc-self" : ""}${isElim ? " pfc-elim" : ""}${isHolder ? " pfc-holder" : ""}`}
+            className={`pfc-card${isSelf ? " pfc-self" : ""}${isElim ? " pfc-elim" : ""}${isHolder ? " pfc-holder" : ""}${isDisconnected ? " pfc-disconnected" : ""}`}
             style={{ transform: `translate(calc(-50% + ${x}px), calc(-50% + ${y}px))` }}
           >
             <div className="pfc-emoji-row">
@@ -74,6 +76,7 @@ function PufferCircle({ players, selfId, lives, maxLives, eliminated, bombHolder
               {isElim && <span className="pfc-status-badge pfc-dead">💀</span>}
             </div>
             <div className="pfc-name">{isSelf ? `${p.name} ★` : p.name}</div>
+            {isDisconnected && !isElim && <div className="pfc-disconnected-badge">↻ away</div>}
             {!isElim && <Lives count={livesCount} max={maxLives} />}
             {showRegen && !isElim && (
               <RegenBar segments={regenSegments?.[p.id] ?? []} regenThreshold={regenThreshold} />
@@ -119,6 +122,15 @@ export default function BombScreen() {
     setFeedback(null);
     if (isBombHolder && inputRef.current) inputRef.current.focus();
   }, [room.roundNumber]);
+
+  // Urgency ticks in final 3 seconds
+  const prevSecsRef = useRef(null);
+  useEffect(() => {
+    if (secsLeft <= 3 && secsLeft > 0 && secsLeft !== prevSecsRef.current) {
+      prevSecsRef.current = secsLeft;
+      playUrgent();
+    }
+  }, [secsLeft]);
 
   function handleTyping(val) {
     setDraft(val);

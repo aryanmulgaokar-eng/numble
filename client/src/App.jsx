@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useState, useEffect } from "react";
 import { GameProvider, useGame } from "./GameContext";
 import HomeScreen from "./screens/HomeScreen";
 import DailyScreen from "./screens/DailyScreen";
@@ -16,9 +16,66 @@ import ChainScreen from "./screens/ChainScreen";
 import ChainRevealScreen from "./screens/ChainRevealScreen";
 import NavMenu from "./components/NavMenu";
 import SpaceBackground from "./components/SpaceBackground";
+import { isSoundOn, setSoundOn } from "./sounds";
 
 // ── Feature flag: flip to true when launching Pro tier ($4.99/mo) ────────────
 const PRO_ENABLED = false;
+
+function ReconnectingToast() {
+  const { connected } = useGame();
+  const [show, setShow] = useState(false);
+  useEffect(() => {
+    if (!connected) {
+      const t = setTimeout(() => setShow(true), 1200); // only show after 1.2s to avoid flicker
+      return () => clearTimeout(t);
+    }
+    setShow(false);
+  }, [connected]);
+  if (!show) return null;
+  return (
+    <div className="reconnect-toast" role="alert" aria-live="assertive">
+      <span className="reconnect-spinner" />
+      Reconnecting…
+    </div>
+  );
+}
+
+function InGameHeader() {
+  const { room } = useGame();
+  const [soundOn, setSoundOnState] = useState(isSoundOn);
+  const [copied, setCopied] = useState(false);
+  if (!room || room.phase === "LOBBY" || room.phase === "GAME_OVER") return null;
+
+  function toggleSound() {
+    const next = !soundOn;
+    setSoundOn(next);
+    setSoundOnState(next);
+  }
+
+  function share() {
+    const url = `${window.location.origin}?room=${room.code}`;
+    if (navigator.share) {
+      navigator.share({ title: "Join my Numble game", url }).catch(() => {});
+    } else {
+      navigator.clipboard?.writeText(url).catch(() => {});
+      setCopied(true);
+      setTimeout(() => setCopied(false), 1800);
+    }
+  }
+
+  return (
+    <div className="ingame-code-bar">
+      <span className="ingame-code-label">Room</span>
+      <span className="ingame-code-value">{room.code}</span>
+      <button type="button" className="ingame-code-share" onClick={share} title="Share room link">
+        {copied ? "✓" : navigator.share ? "📤" : "🔗"}
+      </button>
+      <button type="button" className={`sound-toggle-btn${soundOn ? "" : " muted"}`} onClick={toggleSound} title={soundOn ? "Mute sounds" : "Unmute sounds"}>
+        {soundOn ? "🔊" : "🔇"}
+      </button>
+    </div>
+  );
+}
 
 function GameRouter() {
   const { room } = useGame();
@@ -29,14 +86,14 @@ function GameRouter() {
     switch (room.phase) {
       case "LOBBY":           return <LobbyScreen />;
       case "GENERATING":
-      case "QUESTION":        return <QuestionScreen />;
-      case "REACT_QUESTION":  return <QuestionScreen />;
-      case "REVEAL":          return <RevealScreen />;
-      case "BOMB_QUESTION":   return <BombScreen />;
-      case "BOMB_REVEAL":     return <BombRevealScreen />;
-      case "REACT_REVEAL":    return <ReactionRevealScreen />;
-      case "CHAIN_QUESTION":  return <ChainScreen />;
-      case "CHAIN_REVEAL":    return <ChainRevealScreen />;
+      case "QUESTION":        return <><InGameHeader /><QuestionScreen /></>;
+      case "REACT_QUESTION":  return <><InGameHeader /><QuestionScreen /></>;
+      case "REVEAL":          return <><InGameHeader /><RevealScreen /></>;
+      case "BOMB_QUESTION":   return <><InGameHeader /><BombScreen /></>;
+      case "BOMB_REVEAL":     return <><InGameHeader /><BombRevealScreen /></>;
+      case "REACT_REVEAL":    return <><InGameHeader /><ReactionRevealScreen /></>;
+      case "CHAIN_QUESTION":  return <><InGameHeader /><ChainScreen /></>;
+      case "CHAIN_REVEAL":    return <><InGameHeader /><ChainRevealScreen /></>;
       case "GAME_OVER":       return <FinalScreen onHome={() => setMode("daily")} />;
       default: break;
     }
@@ -80,6 +137,7 @@ export default function App() {
   return (
     <GameProvider>
       <SpaceBackground />
+      <ReconnectingToast />
       <GameRouter />
     </GameProvider>
   );

@@ -1,5 +1,6 @@
 import { useState, useEffect, useRef } from "react";
 import { useGame } from "../GameContext";
+import { playUrgent } from "../sounds";
 
 function useCountdown(deadline) {
   const [ms, setMs] = useState(deadline ? Math.max(0, deadline - Date.now()) : 0);
@@ -40,11 +41,18 @@ export default function QuestionScreen() {
   const submittedCount = tallyGroup.filter((p) => p.submitted).length;
 
   useEffect(() => {
-    // Reset local state each new question
     setDraft("");
     setSubmitted(false);
     if (inputRef.current) inputRef.current.focus();
   }, [room.roundNumber]);
+
+  const prevSecsRef = useRef(null);
+  useEffect(() => {
+    if (!alreadySubmitted && secsLeft <= 5 && secsLeft > 0 && secsLeft !== prevSecsRef.current) {
+      prevSecsRef.current = secsLeft;
+      playUrgent();
+    }
+  }, [secsLeft, alreadySubmitted]);
 
   function handleSubmit(e) {
     e.preventDefault();
@@ -103,9 +111,9 @@ export default function QuestionScreen() {
           <p className="submitted-sub">Waiting for others…</p>
           <ul className="answer-status-list">
             {tallyGroup.map((p) => (
-              <li key={p.id} className={`answer-status-row${p.submitted ? " done" : ""}`}>
-                <span>{p.submitted ? "✓" : "⏳"}</span>
-                <span>{p.emoji || ""} {p.name}{p.id === selfId ? " (you)" : ""}</span>
+              <li key={p.id} className={`answer-status-row${p.submitted ? " done" : ""}${p.disconnected ? " disconnected" : ""}`}>
+                <span>{p.submitted ? "✓" : p.disconnected ? "↻" : "⏳"}</span>
+                <span>{p.emoji || ""} {p.name}{p.id === selfId ? " (you)" : ""}{p.disconnected ? " · away" : ""}</span>
               </li>
             ))}
           </ul>

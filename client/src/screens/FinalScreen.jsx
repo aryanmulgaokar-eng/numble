@@ -64,6 +64,10 @@ export default function FinalScreen({ onHome }) {
       return `${m} ${p.emoji || ""} ${p.name}${isSelf ? " (me)" : ""} — ${p.score} pts`;
     });
     const text = `Numble 🎮 · Room ${room.code}\n\n${lines.join("\n")}\n\nnumble.onrender.com`;
+    if (navigator.share) {
+      navigator.share({ text }).catch(() => {});
+      return;
+    }
     navigator.clipboard?.writeText(text).then(() => {
       setShareState("copied");
       setTimeout(() => setShareState("idle"), 2000);
@@ -118,8 +122,16 @@ export default function FinalScreen({ onHome }) {
       </div>
 
       <button type="button" className="share-btn" onClick={handleShare}>
-        {shareState === "copied" ? "✓ Copied!" : "Share results"}
+        {shareState === "copied" ? "✓ Copied!" : navigator.share ? "📤 Share results" : "Share results"}
       </button>
+
+      {(room.spectators || []).length > 0 && (
+        <p className="final-spectators">
+          👁 Watching: {room.spectators.map((s, i) => (
+            <span key={s.id}>{s.emoji} {s.name}{i < room.spectators.length - 1 ? "," : ""}</span>
+          ))}
+        </p>
+      )}
 
       <AdUnit slot={AD_SLOTS.finalScreen} />
 

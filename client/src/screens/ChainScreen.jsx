@@ -1,6 +1,7 @@
 import { useState, useEffect, useRef } from "react";
 import { useGame } from "../GameContext";
 import { Lives } from "../components/Lives";
+import { playUrgent } from "../sounds";
 
 function useCountdown(deadline) {
   const [ms, setMs] = useState(deadline ? Math.max(0, deadline - Date.now()) : 0);
@@ -50,6 +51,14 @@ export default function ChainScreen() {
       inputRef.current.focus();
     }
   }, [hlChoice, isChainHolder]);
+
+  const prevSecsRef = useRef(null);
+  useEffect(() => {
+    if (!alreadySubmitted && secsLeft <= 5 && secsLeft > 0 && secsLeft !== prevSecsRef.current) {
+      prevSecsRef.current = secsLeft;
+      playUrgent();
+    }
+  }, [secsLeft, alreadySubmitted]);
 
   function handleHLSelect(hl) {
     if (alreadySubmitted) return;

@@ -7,6 +7,7 @@ export function GameProvider({ children }) {
   const [room, setRoom] = useState(null);
   const [selfId, setSelfId] = useState(socket.id ?? null);
   const [error, setError] = useState(null);
+  const [connected, setConnected] = useState(socket.connected);
 
   // Credentials for reconnection after tab-switch / brief disconnect
   const credRef = useRef(null);    // { playerName, emoji }
@@ -15,21 +16,30 @@ export function GameProvider({ children }) {
   useEffect(() => {
     function onConnect() {
       setSelfId(socket.id);
-      // Reconnect: if we were in a room, re-send join_room to restore session
+      setConnected(true);
       if (credRef.current && roomCodeRef.current) {
         socket.emit("join_room", { roomCode: roomCodeRef.current, ...credRef.current });
       }
     }
+    function onDisconnect() { setConnected(false); }
     function onRoomUpdate(data) {
       setRoom(data);
       setError(null);
       if (data?.code) roomCodeRef.current = data.code;
     }
     function onError(msg) { setError(msg); }
+    function onKicked() {
+      setRoom(null);
+      credRef.current = null;
+      roomCodeRef.current = null;
+      setError("You were removed from the lobby by the host.");
+    }
 
     socket.on("connect", onConnect);
+    socket.on("disconnect", onDisconnect);
     socket.on("room_update", onRoomUpdate);
     socket.on("error_message", onError);
+    socket.on("kicked", onKicked);
 
     // Page Visibility API: reconnect immediately when tab comes back
     function onVisibilityChange() {
@@ -41,8 +51,10 @@ export function GameProvider({ children }) {
 
     return () => {
       socket.off("connect", onConnect);
+      socket.off("disconnect", onDisconnect);
       socket.off("room_update", onRoomUpdate);
       socket.off("error_message", onError);
+      socket.off("kicked", onKicked);
       document.removeEventListener("visibilitychange", onVisibilityChange);
     };
   }, []);
@@ -51,6 +63,7 @@ export function GameProvider({ children }) {
     room,
     selfId,
     error,
+    connected,
     clearError: () => setError(null),
     createRoom: (playerName, emoji) => {
       credRef.current = { playerName, emoji };
@@ -65,6 +78,7 @@ export function GameProvider({ children }) {
     setPublic: (isPublic) => socket.emit("set_public", { isPublic }),
     setSettings: (settings) => socket.emit("set_settings", { settings }),
     setSpectator: (spectator) => socket.emit("set_spectator", { spectator }),
+    kickPlayer: (playerId) => socket.emit("kick_player", { playerId }),
     startGame: () => socket.emit("start_game"),
     submitAnswer: (answer) => socket.emit("submit_answer", { answer }),
     signalBombTyping: () => socket.emit("bomb_typing"),

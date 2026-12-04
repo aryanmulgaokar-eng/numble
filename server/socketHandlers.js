@@ -653,6 +653,17 @@ module.exports = function registerSocketHandlers(io) {
       broadcastRoomUpdate(room);
     });
 
+    socket.on("kick_player", ({ playerId } = {}) => {
+      const room = getMyRoom();
+      if (!room || socket.id !== room.hostId || room.phase !== PHASES.LOBBY) return;
+      if (!playerId || playerId === socket.id) return; // can't kick yourself
+      const target = room.players.find(p => p.id === playerId);
+      if (!target) return;
+      room.players = room.players.filter(p => p.id !== playerId);
+      io.to(playerId).emit("kicked"); // client handles by clearing room state
+      broadcastRoomUpdate(room);
+    });
+
     socket.on("set_settings", ({ settings } = {}) => {
       const room = getMyRoom();
       if (!room || socket.id !== room.hostId || room.phase !== PHASES.LOBBY) return;

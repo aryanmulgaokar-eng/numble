@@ -2,6 +2,7 @@ import { useState } from "react";
 import AdUnit from "../components/AdUnit";
 import { AD_SLOTS } from "../adConfig";
 import { useGame } from "../GameContext";
+import HowToPlayModal from "../components/HowToPlayModal";
 
 function inviteUrl(code) {
   return `${window.location.origin}?room=${code}`;
@@ -53,10 +54,11 @@ function SettingsRow({ label, hint, children }) {
 }
 
 export default function LobbyScreen() {
-  const { room, selfId, setRounds, setGameMode, setPublic, setSettings, setSpectator, startGame, error } = useGame();
+  const { room, selfId, setRounds, setGameMode, setPublic, setSettings, setSpectator, kickPlayer, startGame, error } = useGame();
   const isHost = selfId === room.hostId;
   const [copied, setCopied] = useState(false);
   const [settingsOpen, setSettingsOpen] = useState(true);
+  const [htpOpen, setHtpOpen] = useState(false);
 
   const s = room.settings || {};
   const mode = room.gameMode || "standard";
@@ -78,7 +80,11 @@ export default function LobbyScreen() {
 
   return (
     <div className="screen lobby-screen">
-      <h1 className="screen-title">Waiting room</h1>
+      {htpOpen && <HowToPlayModal onClose={() => setHtpOpen(false)} />}
+      <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between" }}>
+        <h1 className="screen-title" style={{ margin: 0 }}>Waiting room</h1>
+        <button type="button" className="htp-open-btn" onClick={() => setHtpOpen(true)}>📖 Rules</button>
+      </div>
 
       <div className="room-code-block">
         <span className="room-code-label">Room code</span>
@@ -94,11 +100,15 @@ export default function LobbyScreen() {
         <h2 className="card-title">Players ({room.players.length}{s.maxPlayers && s.maxPlayers < 20 ? `/${s.maxPlayers}` : ""})</h2>
         <ul className="player-list">
           {room.players.map((p) => (
-            <li key={p.id} className="player-row">
+            <li key={p.id} className={`player-row${p.disconnected ? " disconnected" : ""}`}>
               <span className="player-emoji">{p.emoji || "🎯"}</span>
               <span className="player-name">{p.name}</span>
               {p.id === room.hostId && <span className="host-badge">Host</span>}
               {p.id === selfId && <span className="you-badge">You</span>}
+              {p.disconnected && <span className="disconnected-tag">away</span>}
+              {isHost && p.id !== selfId && !p.disconnected && (
+                <button type="button" className="kick-btn" title={`Kick ${p.name}`} onClick={() => kickPlayer(p.id)}>✕</button>
+              )}
             </li>
           ))}
         </ul>

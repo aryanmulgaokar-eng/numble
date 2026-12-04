@@ -23,7 +23,7 @@ const REVEAL_PHASES = new Set([
 
 // Reveal auto-advance durations (not user-configurable)
 const REVEAL_DURATION_MS = 10000;
-const BOMB_REVEAL_MS     = 8000;
+const BOMB_REVEAL_MS     = 2500;
 const REACT_REVEAL_MS    = 10000;
 const CHAIN_REVEAL_MS    = 8000;
 
@@ -59,9 +59,12 @@ function roomSnapshot(room, forPlayerId) {
     lives: room.lives || {},
     eliminated: room.eliminated || [],
     activePlayerCount: (room.players || []).filter(p => !(room.eliminated || []).includes(p.id)).length,
-    // Bomb mode (puffer party style)
+    // Bomb mode (turn-based puffer party)
+    bombHolder: room.bombHolder ?? null,
+    isBombHolder: forPlayerId === room.bombHolder,
     bombSurvived: room.bombSurvived ?? {},
     bombTyping: room.bombTyping ?? [],
+    lastTurnResult: room.lastTurnResult ?? null,
     // Reaction mode
     zappedPlayers: showAnswer ? (room.zappedPlayers || []) : [],
     // Public lobby
@@ -216,11 +219,21 @@ module.exports = function registerSocketHandlers(io) {
     }
   }
 
-  // ── Bomb mode (puffer party style) ────────────────────────────────────
-  // All active players answer the same question simultaneously.
-  // Any guess scoring < 20 pts is rejected — player must keep trying.
-  // Players who reach ≥ 20 pts before the timer ends survive.
-  // Players who don't survive lose a life. Last player standing wins.
+  // ── Bomb mode (turn-based clockwise puffer party) ──────────────────────
+  // Players take turns clockwise, each with their OWN question and their
+  // own timer. Retries allowed within the timer (< 20 pts = rejected).
+  // Survive = hit ≥ 20 pts before time runs out.
+  // Fail    = timer expires → lose a life.
+  // After each turn a 2.5s BOMB_REVEAL shows the result, then next player.
+  // Last player standing wins.
+
+  function nextBombHolder(room) {
+    const active = activePlayers(room);
+    if (!active.length) return null;
+    if (!room.bombHolder) return active[0].id;
+    const idx = active.findIndex(p => p.id === room.bombHolder);
+    return active[(idx === -1 ? 0 : idx + 1) % active.length].id;
+  }
 
   function startBombRound(room) {
     room.roundNumber += 1;
@@ -236,35 +249,39 @@ module.exports = function registerSocketHandlers(io) {
       return;
     }
 
+    room.bombHolder = nextBombHolder(room);
+
     const q = pickQuestion();
     room.currentQuestion = { question: q.question, unit: q.unit };
     room.correctAnswer = q.answer;
     room.phase = PHASES.BOMB_QUESTION;
-    const bombMs = (room.settings?.bombTime ?? 20) * 1000;
+    const bombMs = (room.settings?.bombTime ?? 15) * 1000;
     room.phaseDuration = bombMs;
     room.phaseDeadline = Date.now() + bombMs;
 
     for (const p of room.players) {
-      p.submitted = room.eliminated.includes(p.id);
+      p.submitted = room.eliminated.includes(p.id) || p.id !== room.bombHolder;
     }
     broadcastRoomUpdate(room);
 
     room.phaseTimer = setTimeout(() => {
-      if (getRoom(room.code)?.phase === PHASES.BOMB_QUESTION) revealBombAnswer(room);
+      if (getRoom(room.code)?.phase === PHASES.BOMB_QUESTION) revealBombTurn(room, false);
     }, bombMs);
   }
 
-  function revealBombAnswer(room) {
+  // Called when the holder's turn ends (succeeded = hit threshold, false = timed out)
+  function revealBombTurn(room, succeeded) {
     clearTimeout(room.phaseTimer);
     room.phaseTimer = null;
     room.bombTyping = [];
 
-    const active = activePlayers(room);
-    // Players who didn't survive lose a life
-    for (const p of active) {
-      if (!room.bombSurvived?.[p.id]) {
-        loseLife(room, p.id);
-      }
+    const holder = room.bombHolder;
+
+    if (succeeded) {
+      room.lastTurnResult = { playerId: holder, survived: true, pts: room.roundScores[holder] ?? 0 };
+    } else {
+      if (holder) loseLife(room, holder);
+      room.lastTurnResult = { playerId: holder, survived: false, pts: 0 };
     }
 
     room.phase = PHASES.BOMB_REVEAL;
@@ -580,8 +597,10 @@ module.exports = function registerSocketHandlers(io) {
       }
 
       if (room.gameMode === "bomb") {
+        room.bombHolder = null;
         room.bombSurvived = {};
         room.bombTyping = [];
+        room.lastTurnResult = null;
         startBombRound(room);
       } else if (room.gameMode === "reaction") {
         startReactionRound(room);
@@ -609,8 +628,8 @@ module.exports = function registerSocketHandlers(io) {
         if (room.players.every(p => p.submitted)) revealAnswers(room);
 
       } else if (room.phase === PHASES.BOMB_QUESTION) {
-        // Puffer party: anyone can submit, retries allowed until threshold met
-        if (room.eliminated.includes(socket.id)) return;
+        // Turn-based: only the current holder can submit, retries allowed
+        if (socket.id !== room.bombHolder) return;
         if (room.bombSurvived?.[socket.id]) return;
         const num = Number(answer);
         if (!isFinite(num) || num < 0) return;
@@ -627,10 +646,7 @@ module.exports = function registerSocketHandlers(io) {
           room.bombSurvived[socket.id] = true;
           addPoints(room, socket.id, pts);
           player.submitted = true;
-          broadcastRoomUpdate(room);
-          // If everyone active survived, reveal immediately
-          const active = activePlayers(room);
-          if (active.every(p => room.bombSurvived[p.id])) revealBombAnswer(room);
+          revealBombTurn(room, true);
         } else {
           broadcastRoomUpdate(room);
         }
@@ -691,8 +707,10 @@ module.exports = function registerSocketHandlers(io) {
       room.eliminated = [];
       room.regenProgress = {};
       room.regenPlayers = [];
+      room.bombHolder = null;
       room.bombSurvived = {};
       room.bombTyping = [];
+      room.lastTurnResult = null;
       room.zappedPlayers = [];
       room.chainHolder = null;
       room.chainPreviousAnswer = null;
@@ -748,12 +766,9 @@ module.exports = function registerSocketHandlers(io) {
       if (room.bombTyping) room.bombTyping = room.bombTyping.filter(id => id !== socket.id);
 
       // Advance game based on who disconnected and current phase
-      if (room.phase === PHASES.BOMB_QUESTION) {
-        // If all remaining active players survived, reveal now
-        const stillActive = activePlayers(room);
-        if (stillActive.length > 0 && stillActive.every(p => room.bombSurvived?.[p.id])) {
-          revealBombAnswer(room);
-        }
+      if (room.phase === PHASES.BOMB_QUESTION && room.bombHolder === socket.id) {
+        // Holder disconnected — treat as timeout (life already lost via elimination above)
+        revealBombTurn(room, false);
       } else if (room.phase === PHASES.CHAIN_QUESTION && room.chainHolder === socket.id) {
         // Chain holder disconnected — reveal immediately
         revealChainAnswer(room);

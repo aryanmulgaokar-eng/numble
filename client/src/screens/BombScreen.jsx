@@ -15,45 +15,36 @@ function useCountdown(deadline) {
   return ms;
 }
 
-const ARENA = 270;
-
-function PufferCircle({ players, selfId, lives, maxLives, eliminated, bombSurvived, bombTyping, question, unit }) {
+function PufferCircle({ players, selfId, lives, maxLives, eliminated, bombHolder, bombTyping }) {
   const n = players.length;
   const R = n <= 2 ? 80 : n <= 3 ? 90 : n <= 4 ? 98 : n <= 5 ? 110 : n <= 6 ? 118 : 124;
 
   return (
     <div className="puffer-arena">
-      <div className="puffer-center-question">
-        <span className="puffer-fish-small">🐡</span>
-        <p className="puffer-center-text">{question}</p>
-        {unit && <p className="puffer-center-unit">{unit}</p>}
-      </div>
+      <div className="puffer-center-label">🐡</div>
       {players.map((p, i) => {
         const angle = (i / n) * 2 * Math.PI - Math.PI / 2;
         const x = Math.cos(angle) * R;
         const y = Math.sin(angle) * R;
         const isSelf = p.id === selfId;
         const isElim = eliminated.includes(p.id);
-        const survived = bombSurvived?.[p.id];
-        const isTyping = !survived && !isElim && (bombTyping || []).includes(p.id);
+        const isHolder = p.id === bombHolder;
+        const isTyping = isHolder && (bombTyping || []).includes(p.id);
         const livesCount = lives?.[p.id] ?? maxLives;
 
         return (
           <div
             key={p.id}
-            className={`pfc-card${isSelf ? " pfc-self" : ""}${isElim ? " pfc-elim" : ""}${survived ? " pfc-survived" : ""}`}
+            className={`pfc-card${isSelf ? " pfc-self" : ""}${isElim ? " pfc-elim" : ""}${isHolder ? " pfc-holder" : ""}`}
             style={{ transform: `translate(calc(-50% + ${x}px), calc(-50% + ${y}px))` }}
           >
             <div className="pfc-emoji-row">
               <span className="pfc-emoji">{p.emoji}</span>
-              {survived && <span className="pfc-status-badge pfc-safe">✓</span>}
               {isTyping && <span className="pfc-status-badge pfc-typing">···</span>}
               {isElim && <span className="pfc-status-badge pfc-dead">💀</span>}
             </div>
             <div className="pfc-name">{isSelf ? `${p.name} ★` : p.name}</div>
-            {!isElim && (
-              <Lives count={livesCount} max={maxLives} />
-            )}
+            {!isElim && <Lives count={livesCount} max={maxLives} />}
           </div>
         );
       })}
@@ -64,7 +55,7 @@ function PufferCircle({ players, selfId, lives, maxLives, eliminated, bombSurviv
 export default function BombScreen() {
   const { room, selfId, submitAnswer, signalBombTyping } = useGame();
   const [draft, setDraft] = useState("");
-  const [feedback, setFeedback] = useState(null); // { score, survived }
+  const [feedback, setFeedback] = useState(null);
   const inputRef = useRef(null);
   const typingThrottle = useRef(false);
   const msLeft = useCountdown(room.phaseDeadline);
@@ -74,10 +65,10 @@ export default function BombScreen() {
 
   const maxLives = room.settings?.startLives ?? 3;
   const isEliminated = (room.eliminated || []).includes(selfId);
-  const iSurvived = room.bombSurvived?.[selfId];
+  const isBombHolder = room.isBombHolder;
+  const holderPlayer = room.players.find(p => p.id === room.bombHolder);
   const { question, unit } = room.currentQuestion ?? {};
 
-  // Listen for per-attempt feedback from server
   useEffect(() => {
     function onAttemptResult({ score, survived }) {
       setFeedback({ score, survived });
@@ -90,18 +81,15 @@ export default function BombScreen() {
     return () => socket.off("bomb_attempt_result", onAttemptResult);
   }, []);
 
-  // Reset state on new round
   useEffect(() => {
     setDraft("");
     setFeedback(null);
-    if (!isEliminated && !iSurvived && inputRef.current) {
-      inputRef.current.focus();
-    }
+    if (isBombHolder && inputRef.current) inputRef.current.focus();
   }, [room.roundNumber]);
 
   function handleTyping(val) {
     setDraft(val);
-    if (feedback?.score !== undefined && !feedback.survived) setFeedback(null);
+    if (feedback && !feedback.survived) setFeedback(null);
     if (!typingThrottle.current) {
       typingThrottle.current = true;
       signalBombTyping();
@@ -117,14 +105,10 @@ export default function BombScreen() {
     setDraft("");
   }
 
-  const survivedCount = Object.values(room.bombSurvived || {}).filter(Boolean).length;
-  const activeCount = room.activePlayerCount ?? 0;
-
   return (
     <div className="screen bomb-screen">
       <div className="q-header">
-        <span className="round-badge">Round {room.roundNumber}</span>
-        <span className="puffer-tally">{survivedCount}/{activeCount} safe</span>
+        <span className="round-badge">Turn {room.roundNumber}</span>
         <span className={`timer-badge${secsLeft <= 5 ? " urgent" : ""}`}>{secsLeft}s</span>
       </div>
 
@@ -141,24 +125,24 @@ export default function BombScreen() {
         lives={room.lives}
         maxLives={maxLives}
         eliminated={room.eliminated || []}
-        bombSurvived={room.bombSurvived}
+        bombHolder={room.bombHolder}
         bombTyping={room.bombTyping}
-        question={question}
-        unit={unit}
       />
+
+      <div className="question-card bomb-question-card">
+        <div className="bomb-turn-label">
+          {holderPlayer?.emoji} {holderPlayer?.name}'s turn
+        </div>
+        <p className="question-text">{question}</p>
+        {unit && <p className="unit-hint">Answer in: <strong>{unit}</strong></p>}
+      </div>
 
       {isEliminated ? (
         <div className="eliminated-watch">
           <span className="eliminated-icon">💀</span>
           <p>You were eliminated — watching the chaos</p>
         </div>
-      ) : iSurvived ? (
-        <div className="puffer-safe-state">
-          <div className="puffer-safe-icon">🛡️</div>
-          <p className="puffer-safe-label">You're safe!</p>
-          <p className="puffer-safe-pts">+{room.roundScores?.[selfId] ?? 0} pts</p>
-        </div>
-      ) : (
+      ) : isBombHolder ? (
         <div className="puffer-input-area">
           {feedback && !feedback.survived && (
             <div className="puffer-feedback-bad">
@@ -191,6 +175,12 @@ export default function BombScreen() {
             </button>
           </form>
           <p className="puffer-threshold-hint">Need ≥ 20 pts to survive</p>
+        </div>
+      ) : (
+        <div className="watching-state">
+          <p className="watching-hint">
+            ⏳ Watching {holderPlayer?.name}'s turn…
+          </p>
         </div>
       )}
     </div>

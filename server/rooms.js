@@ -34,7 +34,7 @@ function createRoom(hostSocketId, hostName) {
       startLives: 3,
       regenThreshold: 150,  // 0 = disabled; pts to earn 1 life back
       questionTime: 60,     // seconds
-      bombTime: 20,
+      bombTime: 15,
       reactionTime: 20,
       chainTime: 15,
       chainHLBonus: 30,
@@ -47,9 +47,11 @@ function createRoom(hostSocketId, hostName) {
     eliminated: [],
     regenProgress: {},  // cumulative pts toward next life regen
     regenPlayers: [],   // players who regenned this round (for UI)
-    // Bomb mode (puffer party style)
+    // Bomb mode (turn-based puffer party style)
+    bombHolder: null,
     bombSurvived: {},
     bombTyping: [],
+    lastTurnResult: null,
     // Reaction mode
     zappedPlayers: [],
     // Chain mode

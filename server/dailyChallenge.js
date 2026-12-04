@@ -32,10 +32,10 @@ async function ensureToday() {
   return entry;
 }
 
-// Returns questions without answers (safe to send to client)
+// Returns questions with answers so client can show per-question score reveals
 async function getDailyQuestions() {
   const entry = await ensureToday();
-  return { date: today(), questions: entry.questions };
+  return { date: today(), questions: entry.questions, answers: entry.answers };
 }
 
 // Scores submitted answers server-side, records score, returns breakdown + distribution + leaderboard

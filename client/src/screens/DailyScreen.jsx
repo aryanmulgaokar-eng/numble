@@ -1,5 +1,6 @@
 import { useState, useEffect, useRef, useCallback } from "react";
 import ConfettiCanvas from "../components/ConfettiCanvas";
+import MyScoreBanner from "../components/MyScoreBanner";
 import AdUnit from "../components/AdUnit";
 import { AD_SLOTS } from "../adConfig";
 import {
@@ -9,8 +10,14 @@ import {
 } from "../gameData";
 import { isSoundOn, setSoundOn } from "../sounds";
 import {
-  playTick, playSuccess, playMiss, playVictory, playAchievement, playUrgent,
+  playTick, playSuccess, playMiss, playVictory, playAchievement, playUrgent, playPtsForScore,
 } from "../sounds";
+
+function calcScore(guess, answer) {
+  if (guess === null || !isFinite(guess) || answer === 0) return 0;
+  const pctOff = Math.abs(guess - answer) / Math.abs(answer);
+  return Math.max(0, Math.round(100 * (1 - pctOff)));
+}
 
 const QUESTION_TIME = 15;
 const MAX_SCORE = 700;
@@ -644,8 +651,10 @@ function ResultsView({ results, distribution, stats, newAchievements, leaderboar
 export default function DailyScreen({ onMulti, onArchive, onPractice, onMenuOpen }) {
   const [phase, setPhase] = useState("loading");
   const [questions, setQuestions] = useState(null);
+  const [correctAnswers, setCorrectAnswers] = useState(null);
   const [qIdx, setQIdx] = useState(0);
   const [answers, setAnswers] = useState(Array(7).fill(null));
+  const [qReveal, setQReveal] = useState(null); // { pts, correct, guess, unit } or null
   const [draft, setDraft] = useState("");
   const [timeLeft, setTimeLeft] = useState(QUESTION_TIME);
   const [results, setResults] = useState(null);
@@ -682,9 +691,11 @@ export default function DailyScreen({ onMulti, onArchive, onPractice, onMenuOpen
       if (!res.ok) throw new Error("Server error");
       const data = await res.json();
       setQuestions(data.questions);
+      setCorrectAnswers(data.answers);
       setQIdx(0);
       setAnswers(Array(7).fill(null));
       answersRef.current = Array(7).fill(null);
+      setQReveal(null);
       setDraft("");
       setTimeLeft(QUESTION_TIME);
       setPhase("playing");
@@ -695,7 +706,7 @@ export default function DailyScreen({ onMulti, onArchive, onPractice, onMenuOpen
   }
 
   useEffect(() => {
-    if (phase !== "playing") return;
+    if (phase !== "playing" || qReveal) return;
     setTimeLeft(QUESTION_TIME);
     setDraft("");
     if (inputRef.current) setTimeout(() => inputRef.current?.focus(), 50);
@@ -712,20 +723,29 @@ export default function DailyScreen({ onMulti, onArchive, onPractice, onMenuOpen
       });
     }, 1000);
     return () => clearInterval(timerRef.current);
-  }, [phase, qIdx]); // eslint-disable-line react-hooks/exhaustive-deps
+  }, [phase, qIdx, qReveal]); // eslint-disable-line react-hooks/exhaustive-deps
 
   const advanceQuestion = useCallback((guess) => {
     clearInterval(timerRef.current);
     answersRef.current[qIdx] = guess;
     setAnswers([...answersRef.current]);
-    playTick();
+    // Show per-question reveal card
+    const correct = correctAnswers?.[qIdx] ?? null;
+    const pts = correct !== null ? calcScore(guess, correct) : 0;
+    setTimeout(() => playPtsForScore(pts), 200);
+    setQReveal({ pts, correct, guess, unit: questions?.[qIdx]?.unit ?? "" });
+  }, [qIdx, correctAnswers, questions]); // eslint-disable-line react-hooks/exhaustive-deps
+
+  function continueFromReveal() {
+    setQReveal(null);
     if (qIdx < 6) {
+      playTick();
       setQIdx((i) => i + 1);
     } else {
       submitAnswers([...answersRef.current]);
       setPhase("submitting");
     }
-  }, [qIdx]); // eslint-disable-line react-hooks/exhaustive-deps
+  }
 
   async function submitAnswers(finalAnswers) {
     try {
@@ -897,6 +917,41 @@ export default function DailyScreen({ onMulti, onArchive, onPractice, onMenuOpen
           onMenuOpen={onMenuOpen}
         />
       </>
+    );
+  }
+
+  // Per-question reveal card
+  if (qReveal) {
+    const isLast = qIdx === 6;
+    return (
+      <div className="screen daily-reveal-screen">
+        <div className="daily-progress">
+          {Array.from({ length: 7 }, (_, i) => (
+            <div key={i} className={`progress-dot${i <= qIdx ? " done" : ""}`} />
+          ))}
+        </div>
+        <div className="round-badge" style={{ alignSelf: "center", marginBottom: 8 }}>
+          Question {qIdx + 1} of 7
+        </div>
+        <MyScoreBanner pts={qReveal.pts} />
+        <div className="daily-reveal-answer-card">
+          <div className="daily-reveal-row">
+            <span className="daily-reveal-label">Correct answer</span>
+            <span className="daily-reveal-value">
+              {formatNum(qReveal.correct)}{qReveal.unit ? ` ${qReveal.unit}` : ""}
+            </span>
+          </div>
+          <div className="daily-reveal-row">
+            <span className="daily-reveal-label">Your guess</span>
+            <span className="daily-reveal-value daily-reveal-guess">
+              {qReveal.guess !== null ? `${formatNum(qReveal.guess)}${qReveal.unit ? ` ${qReveal.unit}` : ""}` : "No answer"}
+            </span>
+          </div>
+        </div>
+        <button type="button" className="btn-primary btn-large" onClick={continueFromReveal}>
+          {isLast ? "See final results →" : "Next question →"}
+        </button>
+      </div>
     );
   }
 

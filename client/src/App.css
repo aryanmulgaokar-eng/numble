@@ -903,6 +903,46 @@ ul { list-style: none; }
 .progress-dot.done { background: var(--accent); opacity: 0.5; }
 .progress-dot.active { background: var(--accent); transform: scale(1.3); }
 
+/* ── Daily per-question reveal ── */
+.daily-reveal-screen {
+  display: flex;
+  flex-direction: column;
+  align-items: stretch;
+  gap: 14px;
+  padding: 20px 16px 32px;
+  min-height: 100vh;
+}
+.daily-reveal-answer-card {
+  background: rgba(255,255,255,0.05);
+  border: 1px solid var(--border);
+  border-radius: 14px;
+  padding: 16px 20px;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+.daily-reveal-row {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 8px;
+}
+.daily-reveal-label {
+  font-size: 0.78rem;
+  color: var(--text2);
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+}
+.daily-reveal-value {
+  font-family: var(--font-heading);
+  font-size: 1.1rem;
+  font-weight: 700;
+}
+.daily-reveal-guess {
+  color: var(--text2);
+  font-weight: 600;
+}
+
 /* ── Skip button ── */
 .skip-btn {
   background: transparent;

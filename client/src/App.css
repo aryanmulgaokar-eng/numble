@@ -3020,70 +3020,244 @@ input, textarea, select {
   border-radius: 20px;
 }
 
-/* NUMBLE BOMB */
+/* NUMBLE BOMB — puffer party style */
 .bomb-bar {
   background: linear-gradient(90deg, #ef4444, #f97316) !important;
-}
-.bomb-holder-card {
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  gap: 6px;
-  padding: 16px;
-  background: linear-gradient(135deg, rgba(239,68,68,0.15), rgba(249,115,22,0.1));
-  border: 2px solid rgba(239,68,68,0.4);
-  border-radius: var(--radius);
-}
-.bomb-holder-label {
-  font-family: var(--font-heading);
-  font-size: 0.75rem;
-  font-weight: 700;
-  letter-spacing: 0.08em;
-  color: #ef4444;
-}
-.bomb-holder-name {
-  font-family: var(--font-heading);
-  font-size: 1.3rem;
-  font-weight: 700;
-  color: var(--text);
-}
-.you-tag {
-  font-size: 0.85rem;
-  font-weight: 500;
-  color: var(--accent);
 }
 .btn-bomb {
   background: linear-gradient(135deg, #ef4444, #f97316) !important;
 }
-.bomb-status-card {
+.puffer-tally {
+  font-family: var(--font-heading);
+  font-size: 0.8rem;
+  font-weight: 700;
+  color: var(--text2);
+}
+
+/* Circle arena */
+.puffer-arena {
+  position: relative;
+  width: 270px;
+  height: 270px;
+  margin: 8px auto;
+  overflow: visible;
+  flex-shrink: 0;
+}
+.puffer-fish {
+  position: absolute;
+  top: 50%; left: 50%;
+  transform: translate(-50%, -50%);
+  font-size: 2.8rem;
+  pointer-events: none;
+  user-select: none;
+}
+
+/* Player cards in circle */
+.pfc-card {
+  position: absolute;
+  top: 50%; left: 50%;
+  width: 68px;
   display: flex;
   flex-direction: column;
   align-items: center;
-  gap: 6px;
-  padding: 20px;
+  gap: 2px;
+  padding: 6px 4px;
+  background: var(--card);
+  border: 1.5px solid var(--border);
+  border-radius: 10px;
+  text-align: center;
+  transition: border-color 0.3s, background 0.3s;
+}
+.pfc-card.pfc-self {
+  border-color: var(--accent);
+  background: color-mix(in srgb, var(--accent) 10%, var(--card));
+}
+.pfc-card.pfc-survived {
+  border-color: #22d3a0;
+  background: rgba(34,211,160,0.12);
+}
+.pfc-card.pfc-elim {
+  opacity: 0.45;
+}
+.pfc-emoji-row {
+  position: relative;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+.pfc-emoji {
+  font-size: 1.4rem;
+  line-height: 1;
+}
+.pfc-status-badge {
+  position: absolute;
+  top: -6px; right: -10px;
+  font-size: 0.65rem;
+  font-weight: 900;
+  border-radius: 999px;
+  padding: 1px 4px;
+  line-height: 1.4;
+}
+.pfc-safe {
+  background: #22d3a0;
+  color: #000;
+}
+.pfc-typing {
+  background: var(--accent);
+  color: #fff;
+  letter-spacing: 1px;
+  animation: typing-pulse 1s ease-in-out infinite;
+}
+.pfc-dead { font-size: 0.75rem; }
+.pfc-name {
+  font-size: 0.6rem;
+  font-weight: 600;
+  color: var(--text);
+  max-width: 64px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.pfc-card .lives-display { font-size: 0.55rem; }
+
+@keyframes typing-pulse {
+  0%,100% { opacity: 0.7; }
+  50%      { opacity: 1; }
+}
+
+/* Question card compact for bomb screen */
+.bomb-question-card {
+  margin: 4px 0;
+  padding: 12px 16px;
+}
+
+/* Survived state */
+.puffer-safe-state {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 4px;
+  padding: 16px;
+  background: rgba(34,211,160,0.12);
+  border: 2px solid rgba(34,211,160,0.5);
   border-radius: var(--radius);
-  border: 2px solid;
+  animation: sr-phrase-in 0.4s ease both;
 }
-.bomb-status-card.exploded {
-  background: rgba(239,68,68,0.15);
-  border-color: rgba(239,68,68,0.5);
-}
-.bomb-status-card.safe {
-  background: rgba(34,211,160,0.1);
-  border-color: rgba(34,211,160,0.4);
-}
-.bomb-status-icon { font-size: 2.5rem; }
-.bomb-status-text {
+.puffer-safe-icon { font-size: 2rem; }
+.puffer-safe-label {
   font-family: var(--font-heading);
-  font-size: 1.6rem;
-  font-weight: 700;
+  font-size: 1.3rem;
+  font-weight: 800;
+  color: #22d3a0;
 }
-.bomb-status-card.exploded .bomb-status-text { color: #ef4444; }
-.bomb-status-card.safe    .bomb-status-text { color: var(--success); }
-.bomb-status-sub {
+.puffer-safe-pts {
+  font-family: var(--font-heading);
+  font-size: 1.1rem;
+  font-weight: 700;
+  color: #22d3a0;
+}
+
+/* Input area */
+.puffer-input-area {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  width: 100%;
+}
+.puffer-feedback-bad {
+  padding: 8px 12px;
+  background: rgba(239,68,68,0.15);
+  border: 1px solid rgba(239,68,68,0.4);
+  border-radius: var(--radius);
+  color: #ef4444;
   font-size: 0.85rem;
+  font-weight: 600;
+  text-align: center;
+  animation: sr-phrase-in 0.3s ease both;
+}
+.puffer-threshold-hint {
+  font-size: 0.75rem;
   color: var(--text2);
   text-align: center;
+  margin: 0;
+}
+
+/* Reveal screen results list */
+.puffer-results-list {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  width: 100%;
+}
+.puffer-result-row {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 8px 12px;
+  background: var(--card);
+  border-radius: var(--radius);
+  border: 1px solid var(--border);
+  opacity: 0;
+  transform: translateY(12px);
+}
+.puffer-result-row.revealed {
+  animation: result-row-in 0.35s ease both;
+}
+@keyframes result-row-in {
+  to { opacity: 1; transform: translateY(0); }
+}
+.puffer-result-row.result-self {
+  border-color: var(--accent);
+}
+.prr-status {
+  flex-shrink: 0;
+  width: 24px;
+  text-align: center;
+  font-size: 1.1rem;
+  font-weight: 900;
+}
+.prr-safe { color: #22d3a0; }
+.prr-fail { color: #ef4444; }
+.prr-body {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+.prr-name {
+  font-size: 0.9rem;
+  font-weight: 700;
+  color: var(--text);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.prr-detail {
+  font-size: 0.75rem;
+  color: var(--text2);
+}
+.prr-lives {
+  flex-shrink: 0;
+}
+.regen-section {
+  width: 100%;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+.regen-row {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.regen-name {
+  font-size: 0.8rem;
+  color: var(--text2);
+  min-width: 100px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
 }
 
 /* CHAIN REACTION */

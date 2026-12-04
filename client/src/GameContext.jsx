@@ -37,6 +37,7 @@ export function GameProvider({ children }) {
     setSettings: (settings) => socket.emit("set_settings", { settings }),
     startGame: () => socket.emit("start_game"),
     submitAnswer: (answer) => socket.emit("submit_answer", { answer }),
+    signalBombTyping: () => socket.emit("bomb_typing"),
     submitChainAnswer: (answer, hl) => socket.emit("submit_answer", { answer, hl }),
     submitChainHL: (hl) => socket.emit("submit_answer", { hl }),
     nextRound: () => socket.emit("next_round"),

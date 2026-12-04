@@ -59,10 +59,9 @@ function roomSnapshot(room, forPlayerId) {
     lives: room.lives || {},
     eliminated: room.eliminated || [],
     activePlayerCount: (room.players || []).filter(p => !(room.eliminated || []).includes(p.id)).length,
-    // Bomb mode
-    bombHolder: room.bombHolder ?? null,
-    bombExploded: showAnswer ? (room.bombExploded ?? false) : false,
-    isBombHolder: forPlayerId === room.bombHolder,
+    // Bomb mode (puffer party style)
+    bombSurvived: room.bombSurvived ?? {},
+    bombTyping: room.bombTyping ?? [],
     // Reaction mode
     zappedPlayers: showAnswer ? (room.zappedPlayers || []) : [],
     // Public lobby
@@ -217,36 +216,31 @@ module.exports = function registerSocketHandlers(io) {
     }
   }
 
-  // ── Bomb mode ──────────────────────────────────────────────────────────
-
-  function nextBombHolder(room) {
-    const active = activePlayers(room);
-    if (!active.length) return null;
-    if (!room.bombHolder) return active[0].id;
-    const idx = active.findIndex(p => p.id === room.bombHolder);
-    return active[(idx + 1) % active.length].id;
-  }
+  // ── Bomb mode (puffer party style) ────────────────────────────────────
+  // All active players answer the same question simultaneously.
+  // Any guess scoring < 20 pts is rejected — player must keep trying.
+  // Players who reach ≥ 20 pts before the timer ends survive.
+  // Players who don't survive lose a life. Last player standing wins.
 
   function startBombRound(room) {
     room.roundNumber += 1;
     room.answers = {};
     room.roundScores = {};
-    room.bombExploded = false;
-    room.zappedPlayers = [];
+    room.bombSurvived = {};
+    room.bombTyping = [];
     room.regenPlayers = [];
 
     const active = activePlayers(room);
-    if (active.length <= 1 || room.roundNumber > room.totalRounds) {
+    if (active.length <= 1) {
       endGame(room);
       return;
     }
 
-    room.bombHolder = nextBombHolder(room);
     const q = pickQuestion();
-    room.currentQuestion = { question: q.question, unit: q.unit, hint: q.hint };
+    room.currentQuestion = { question: q.question, unit: q.unit };
     room.correctAnswer = q.answer;
     room.phase = PHASES.BOMB_QUESTION;
-    const bombMs = (room.settings?.bombTime ?? 15) * 1000;
+    const bombMs = (room.settings?.bombTime ?? 20) * 1000;
     room.phaseDuration = bombMs;
     room.phaseDeadline = Date.now() + bombMs;
 
@@ -263,25 +257,14 @@ module.exports = function registerSocketHandlers(io) {
   function revealBombAnswer(room) {
     clearTimeout(room.phaseTimer);
     room.phaseTimer = null;
+    room.bombTyping = [];
 
-    const holder = room.bombHolder;
-    if (holder && !(holder in room.answers)) room.answers[holder] = null;
-
-    room.roundScores = {};
-    if (holder) {
-      const guess = room.answers[holder];
-      const pts = guess !== null ? calculateScore(guess, room.correctAnswer) : 0;
-      room.roundScores[holder] = pts;
-      addPoints(room, holder, pts);
-    }
-
-    room.bombFuse -= 1;
-    if (room.bombFuse <= 0) {
-      room.bombExploded = true;
-      if (holder) loseLife(room, holder);
-      const fuseMin = room.settings?.bombFuseMin ?? 3;
-      const fuseMax = room.settings?.bombFuseMax ?? 6;
-      room.bombFuse = fuseMin + Math.floor(Math.random() * (fuseMax - fuseMin + 1));
+    const active = activePlayers(room);
+    // Players who didn't survive lose a life
+    for (const p of active) {
+      if (!room.bombSurvived?.[p.id]) {
+        loseLife(room, p.id);
+      }
     }
 
     room.phase = PHASES.BOMB_REVEAL;
@@ -298,7 +281,7 @@ module.exports = function registerSocketHandlers(io) {
     clearTimeout(room.phaseTimer);
     room.phaseTimer = null;
     const active = activePlayers(room);
-    if (active.length <= 1 || room.roundNumber >= room.totalRounds) {
+    if (active.length <= 1) {
       endGame(room);
     } else {
       startBombRound(room);
@@ -578,10 +561,7 @@ module.exports = function registerSocketHandlers(io) {
       if (Number.isInteger(settings.startLives))       s.startLives      = Math.min(5, Math.max(1, settings.startLives));
       if (typeof settings.regenThreshold === "number") s.regenThreshold  = Math.min(500, Math.max(0, Math.round(settings.regenThreshold)));
       if (typeof settings.questionTime === "number")   s.questionTime    = Math.min(120, Math.max(15, Math.round(settings.questionTime)));
-      if (typeof settings.bombTime === "number")       s.bombTime        = Math.min(30, Math.max(5, Math.round(settings.bombTime)));
-      if (typeof settings.bombFuseMin === "number")    s.bombFuseMin     = Math.min(8, Math.max(1, Math.round(settings.bombFuseMin)));
-      if (typeof settings.bombFuseMax === "number")    s.bombFuseMax     = Math.min(10, Math.max(2, Math.round(settings.bombFuseMax)));
-      if (s.bombFuseMax < s.bombFuseMin)               s.bombFuseMax     = s.bombFuseMin;
+      if (typeof settings.bombTime === "number")       s.bombTime        = Math.min(30, Math.max(10, Math.round(settings.bombTime)));
       if (typeof settings.reactionTime === "number")   s.reactionTime    = Math.min(60, Math.max(10, Math.round(settings.reactionTime)));
       if (typeof settings.chainTime === "number")      s.chainTime       = Math.min(30, Math.max(5, Math.round(settings.chainTime)));
       if (typeof settings.chainHLBonus === "number")   s.chainHLBonus    = Math.min(100, Math.max(10, Math.round(settings.chainHLBonus)));
@@ -600,10 +580,8 @@ module.exports = function registerSocketHandlers(io) {
       }
 
       if (room.gameMode === "bomb") {
-        room.bombHolder = null;
-        const fuseMin = room.settings?.bombFuseMin ?? 3;
-        const fuseMax = room.settings?.bombFuseMax ?? 6;
-        room.bombFuse = fuseMin + Math.floor(Math.random() * (fuseMax - fuseMin + 1));
+        room.bombSurvived = {};
+        room.bombTyping = [];
         startBombRound(room);
       } else if (room.gameMode === "reaction") {
         startReactionRound(room);
@@ -631,13 +609,31 @@ module.exports = function registerSocketHandlers(io) {
         if (room.players.every(p => p.submitted)) revealAnswers(room);
 
       } else if (room.phase === PHASES.BOMB_QUESTION) {
-        if (socket.id !== room.bombHolder) return;
+        // Puffer party: anyone can submit, retries allowed until threshold met
+        if (room.eliminated.includes(socket.id)) return;
+        if (room.bombSurvived?.[socket.id]) return;
         const num = Number(answer);
         if (!isFinite(num) || num < 0) return;
-        player.submitted = true;
+
+        room.bombTyping = (room.bombTyping || []).filter(id => id !== socket.id);
+        const pts = calculateScore(num, room.correctAnswer);
         room.answers[socket.id] = num;
-        broadcastRoomUpdate(room);
-        revealBombAnswer(room);
+        room.roundScores[socket.id] = pts;
+
+        socket.emit("bomb_attempt_result", { score: pts, survived: pts >= 20 });
+
+        if (pts >= 20) {
+          if (!room.bombSurvived) room.bombSurvived = {};
+          room.bombSurvived[socket.id] = true;
+          addPoints(room, socket.id, pts);
+          player.submitted = true;
+          broadcastRoomUpdate(room);
+          // If everyone active survived, reveal immediately
+          const active = activePlayers(room);
+          if (active.every(p => room.bombSurvived[p.id])) revealBombAnswer(room);
+        } else {
+          broadcastRoomUpdate(room);
+        }
 
       } else if (room.phase === PHASES.REACT_QUESTION) {
         if (room.eliminated.includes(socket.id)) return;
@@ -695,9 +691,8 @@ module.exports = function registerSocketHandlers(io) {
       room.eliminated = [];
       room.regenProgress = {};
       room.regenPlayers = [];
-      room.bombHolder = null;
-      room.bombFuse = 0;
-      room.bombExploded = false;
+      room.bombSurvived = {};
+      room.bombTyping = [];
       room.zappedPlayers = [];
       room.chainHolder = null;
       room.chainPreviousAnswer = null;
@@ -708,6 +703,17 @@ module.exports = function registerSocketHandlers(io) {
         p.submitted = false;
       }
       broadcastRoomUpdate(room);
+    });
+
+    socket.on("bomb_typing", () => {
+      const room = getMyRoom();
+      if (!room || room.phase !== PHASES.BOMB_QUESTION) return;
+      if (room.eliminated.includes(socket.id) || room.bombSurvived?.[socket.id]) return;
+      if (!room.bombTyping) room.bombTyping = [];
+      if (!room.bombTyping.includes(socket.id)) {
+        room.bombTyping.push(socket.id);
+        broadcastRoomUpdate(room);
+      }
     });
 
     socket.on("disconnect", () => {
@@ -738,10 +744,16 @@ module.exports = function registerSocketHandlers(io) {
         return;
       }
 
+      // Clean up typing indicator for disconnected player
+      if (room.bombTyping) room.bombTyping = room.bombTyping.filter(id => id !== socket.id);
+
       // Advance game based on who disconnected and current phase
-      if (room.phase === PHASES.BOMB_QUESTION && room.bombHolder === socket.id) {
-        // Bomb holder disconnected — reveal immediately (don't wait for timer)
-        revealBombAnswer(room);
+      if (room.phase === PHASES.BOMB_QUESTION) {
+        // If all remaining active players survived, reveal now
+        const stillActive = activePlayers(room);
+        if (stillActive.length > 0 && stillActive.every(p => room.bombSurvived?.[p.id])) {
+          revealBombAnswer(room);
+        }
       } else if (room.phase === PHASES.CHAIN_QUESTION && room.chainHolder === socket.id) {
         // Chain holder disconnected — reveal immediately
         revealChainAnswer(room);

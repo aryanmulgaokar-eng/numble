@@ -1,6 +1,7 @@
 import { useState, useEffect, useRef } from "react";
 import { useGame } from "../GameContext";
 import { Lives } from "../components/Lives";
+import { socket } from "../socket";
 
 function useCountdown(deadline) {
   const [ms, setMs] = useState(deadline ? Math.max(0, deadline - Date.now()) : 0);
@@ -14,46 +15,113 @@ function useCountdown(deadline) {
   return ms;
 }
 
+const ARENA = 270;
+
+function PufferCircle({ players, selfId, lives, maxLives, eliminated, bombSurvived, bombTyping }) {
+  const n = players.length;
+  const R = n <= 2 ? 80 : n <= 3 ? 90 : n <= 4 ? 98 : n <= 5 ? 104 : n <= 6 ? 108 : 112;
+
+  return (
+    <div className="puffer-arena">
+      <div className="puffer-fish">🐡</div>
+      {players.map((p, i) => {
+        const angle = (i / n) * 2 * Math.PI - Math.PI / 2;
+        const x = Math.cos(angle) * R;
+        const y = Math.sin(angle) * R;
+        const isSelf = p.id === selfId;
+        const isElim = eliminated.includes(p.id);
+        const survived = bombSurvived?.[p.id];
+        const isTyping = !survived && !isElim && (bombTyping || []).includes(p.id);
+        const livesCount = lives?.[p.id] ?? maxLives;
+
+        return (
+          <div
+            key={p.id}
+            className={`pfc-card${isSelf ? " pfc-self" : ""}${isElim ? " pfc-elim" : ""}${survived ? " pfc-survived" : ""}`}
+            style={{ transform: `translate(calc(-50% + ${x}px), calc(-50% + ${y}px))` }}
+          >
+            <div className="pfc-emoji-row">
+              <span className="pfc-emoji">{p.emoji}</span>
+              {survived && <span className="pfc-status-badge pfc-safe">✓</span>}
+              {isTyping && <span className="pfc-status-badge pfc-typing">···</span>}
+              {isElim && <span className="pfc-status-badge pfc-dead">💀</span>}
+            </div>
+            <div className="pfc-name">{isSelf ? `${p.name} ★` : p.name}</div>
+            {!isElim && (
+              <Lives count={livesCount} max={maxLives} />
+            )}
+          </div>
+        );
+      })}
+    </div>
+  );
+}
+
 export default function BombScreen() {
-  const { room, selfId, submitAnswer } = useGame();
+  const { room, selfId, submitAnswer, signalBombTyping } = useGame();
   const [draft, setDraft] = useState("");
-  const [submitted, setSubmitted] = useState(false);
+  const [feedback, setFeedback] = useState(null); // { score, survived }
   const inputRef = useRef(null);
+  const typingThrottle = useRef(false);
   const msLeft = useCountdown(room.phaseDeadline);
   const secsLeft = Math.ceil(msLeft / 1000);
-  const pct = room.phaseDeadline && room.phaseDuration ? Math.min(1, msLeft / room.phaseDuration) : 1;
+  const pct = room.phaseDeadline && room.phaseDuration
+    ? Math.min(1, msLeft / room.phaseDuration) : 1;
 
-  const isBombHolder = room.isBombHolder;
-  const bombHolderPlayer = room.players.find(p => p.id === room.bombHolder);
-  const myPlayer = room.players.find(p => p.id === selfId);
-  const alreadySubmitted = myPlayer?.submitted || submitted;
+  const maxLives = room.settings?.startLives ?? 3;
+  const isEliminated = (room.eliminated || []).includes(selfId);
+  const iSurvived = room.bombSurvived?.[selfId];
+  const { question, unit } = room.currentQuestion ?? {};
 
+  // Listen for per-attempt feedback from server
+  useEffect(() => {
+    function onAttemptResult({ score, survived }) {
+      setFeedback({ score, survived });
+      if (!survived && inputRef.current) {
+        setDraft("");
+        inputRef.current.focus();
+      }
+    }
+    socket.on("bomb_attempt_result", onAttemptResult);
+    return () => socket.off("bomb_attempt_result", onAttemptResult);
+  }, []);
+
+  // Reset state on new round
   useEffect(() => {
     setDraft("");
-    setSubmitted(false);
-    if (isBombHolder && inputRef.current) inputRef.current.focus();
-  }, [room.roundNumber, isBombHolder]);
+    setFeedback(null);
+    if (!isEliminated && !iSurvived && inputRef.current) {
+      inputRef.current.focus();
+    }
+  }, [room.roundNumber]);
+
+  function handleTyping(val) {
+    setDraft(val);
+    if (feedback?.score !== undefined && !feedback.survived) setFeedback(null);
+    if (!typingThrottle.current) {
+      typingThrottle.current = true;
+      signalBombTyping();
+      setTimeout(() => { typingThrottle.current = false; }, 2000);
+    }
+  }
 
   function handleSubmit(e) {
     e.preventDefault();
     const num = Number(draft.replace(/,/g, ""));
     if (!isFinite(num) || num < 0 || draft.trim() === "") return;
     submitAnswer(num);
-    setSubmitted(true);
+    setDraft("");
   }
 
-  const { question, unit, hint } = room.currentQuestion ?? {};
-  const maxLives = room.settings?.startLives ?? 3;
-  const myLives = room.lives?.[selfId] ?? maxLives;
-  const isEliminated = (room.eliminated || []).includes(selfId);
+  const survivedCount = Object.values(room.bombSurvived || {}).filter(Boolean).length;
+  const activeCount = room.activePlayerCount ?? 0;
 
   return (
     <div className="screen bomb-screen">
       <div className="q-header">
-        <span className="round-badge">Round {room.roundNumber} of {room.totalRounds}</span>
-        <span className={`timer-badge${secsLeft <= 5 ? " urgent" : ""}`}>
-          {secsLeft}s
-        </span>
+        <span className="round-badge">Round {room.roundNumber}</span>
+        <span className="puffer-tally">{survivedCount}/{activeCount} safe</span>
+        <span className={`timer-badge${secsLeft <= 5 ? " urgent" : ""}`}>{secsLeft}s</span>
       </div>
 
       <div className="timer-bar-track">
@@ -63,42 +131,41 @@ export default function BombScreen() {
         />
       </div>
 
-      <div className="bomb-holder-card">
-        <div className="bomb-holder-label">💣 BOMB HOLDER</div>
-        <div className="bomb-holder-name">
-          {bombHolderPlayer?.emoji && <span>{bombHolderPlayer.emoji} </span>}
-          {bombHolderPlayer?.name ?? "?"}
-          {isBombHolder && <span className="you-tag"> (you!)</span>}
-        </div>
-        {bombHolderPlayer && (
-          <Lives count={room.lives?.[bombHolderPlayer.id] ?? maxLives} max={maxLives} />
-        )}
-      </div>
+      <PufferCircle
+        players={room.players}
+        selfId={selfId}
+        lives={room.lives}
+        maxLives={maxLives}
+        eliminated={room.eliminated || []}
+        bombSurvived={room.bombSurvived}
+        bombTyping={room.bombTyping}
+      />
 
-      <div className="question-card">
+      <div className="question-card bomb-question-card">
         <p className="question-text">{question}</p>
         {unit && <p className="unit-hint">Answer in: <strong>{unit}</strong></p>}
       </div>
-
-      {!isEliminated && (
-        <div className="submit-tally">
-          {isBombHolder ? "Your turn to answer!" : "Bomb holder is answering…"}
-        </div>
-      )}
 
       {isEliminated ? (
         <div className="eliminated-watch">
           <span className="eliminated-icon">💀</span>
           <p>You were eliminated — watching the chaos</p>
         </div>
-      ) : isBombHolder ? (
-        alreadySubmitted ? (
-          <div className="submitted-state">
-            <div className="submitted-icon">✓</div>
-            <p className="submitted-label">Answer locked in!</p>
-            <p className="submitted-sub">Waiting for reveal…</p>
-          </div>
-        ) : (
+      ) : iSurvived ? (
+        <div className="puffer-safe-state">
+          <div className="puffer-safe-icon">🛡️</div>
+          <p className="puffer-safe-label">You're safe!</p>
+          <p className="puffer-safe-pts">+{room.roundScores?.[selfId] ?? 0} pts</p>
+        </div>
+      ) : (
+        <div className="puffer-input-area">
+          {feedback && !feedback.survived && (
+            <div className="puffer-feedback-bad">
+              {feedback.score > 0
+                ? `${feedback.score} pts — not close enough! Try a different number`
+                : "Way off! Try a different number"}
+            </div>
+          )}
           <form onSubmit={handleSubmit} className="answer-form">
             <label className="field-label answer-field">
               Your answer {unit ? `(${unit})` : ""}
@@ -107,7 +174,7 @@ export default function BombScreen() {
                 type="number"
                 inputMode="decimal"
                 value={draft}
-                onChange={(e) => setDraft(e.target.value)}
+                onChange={(e) => handleTyping(e.target.value)}
                 placeholder="Enter a number…"
                 min="0"
                 step="any"
@@ -119,28 +186,12 @@ export default function BombScreen() {
               className="btn-primary btn-large btn-bomb"
               disabled={draft.trim() === "" || !isFinite(Number(draft))}
             >
-              💣 Lock in answer →
+              💣 Submit →
             </button>
           </form>
-        )
-      ) : (
-        <div className="watching-state">
-          <p className="watching-hint">⏳ Waiting for {bombHolderPlayer?.name} to answer…</p>
-          <div className="lives-overview">
-            {room.players.filter(p => !(room.eliminated || []).includes(p.id)).map(p => (
-              <div key={p.id} className="lives-row">
-                <span className="lives-name">{p.emoji} {p.name}{p.id === selfId ? " (you)" : ""}</span>
-                <Lives count={room.lives?.[p.id] ?? maxLives} max={maxLives} />
-              </div>
-            ))}
-          </div>
+          <p className="puffer-threshold-hint">Need ≥ 20 pts to survive</p>
         </div>
       )}
-
-      <div className="my-lives-bar">
-        <span className="my-lives-label">Your lives:</span>
-        <Lives count={myLives} max={maxLives} />
-      </div>
     </div>
   );
 }

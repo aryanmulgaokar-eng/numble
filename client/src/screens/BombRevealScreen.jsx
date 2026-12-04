@@ -20,14 +20,11 @@ export default function BombRevealScreen() {
 
   const { question, unit } = room.currentQuestion ?? {};
   const answer = room.correctAnswer;
-  const exploded = room.bombExploded;
-  const holderPlayer = room.players.find(p => p.id === room.bombHolder);
   const maxLives = room.settings?.startLives ?? 3;
   const threshold = room.settings?.regenThreshold ?? 150;
-  const holderScore = room.roundScores?.[room.bombHolder] ?? 0;
-  const holderGuess = room.answers?.[room.bombHolder];
 
-  const iAmHolder = room.bombHolder === selfId;
+  const myPts = room.roundScores?.[selfId] ?? 0;
+  const iSurvived = room.bombSurvived?.[selfId];
   const soundFiredRef = useRef(false);
 
   useEffect(() => {
@@ -41,24 +38,31 @@ export default function BombRevealScreen() {
     if (revealed && !soundFiredRef.current) {
       soundFiredRef.current = true;
       setTimeout(() => {
-        if (exploded) playPointsZap();
-        else if (iAmHolder) playPtsForScore(holderScore);
+        if (!iSurvived) playPointsZap();
+        else playPtsForScore(myPts);
       }, 350);
     }
-  }, [revealed, exploded, iAmHolder, holderScore]);
+  }, [revealed, iSurvived, myPts]);
 
-  const isLastRound = room.roundNumber >= room.totalRounds;
   const autoSecs = useAutoAdvance(isHost && revealed, nextRound, 15);
-  const myPts = iAmHolder ? holderScore : 0;
-  const tier = getTier(myPts, exploded && iAmHolder);
+  const tier = getTier(myPts, !iSurvived);
+
+  // Sort: survivors first (by score desc), then non-survivors
+  const active = room.players.filter(p => !(room.eliminated || []).includes(p.id) || room.roundScores?.[p.id]);
+  const sorted = [...room.players].sort((a, b) => {
+    const aSurv = room.bombSurvived?.[a.id] ? 1 : 0;
+    const bSurv = room.bombSurvived?.[b.id] ? 1 : 0;
+    if (aSurv !== bSurv) return bSurv - aSurv;
+    return (room.roundScores?.[b.id] ?? 0) - (room.roundScores?.[a.id] ?? 0);
+  });
 
   return (
     <div className="screen bomb-reveal-screen" style={{ background: `radial-gradient(ellipse at 50% 0%, ${tier.color}18 0%, transparent 60%)` }}>
       <div className="q-header">
-        <span className="round-badge">Round {room.roundNumber} of {room.totalRounds}</span>
+        <span className="round-badge">Round {room.roundNumber}</span>
       </div>
 
-      <MyScoreBanner pts={iAmHolder ? holderScore : 0} zapped={exploded && iAmHolder} />
+      <MyScoreBanner pts={myPts} zapped={!iSurvived} />
 
       <div className="answer-reveal-card">
         <p className="reveal-question">{question}</p>
@@ -70,74 +74,60 @@ export default function BombRevealScreen() {
         </div>
       </div>
 
-      <div className={`bomb-status-card${exploded ? " exploded" : " safe"}`}>
-        {exploded ? (
-          <>
-            <div className="bomb-status-icon">💥</div>
-            <div className="bomb-status-text">BOOM!</div>
-            <div className="bomb-status-sub">
-              {holderPlayer?.emoji} {holderPlayer?.name} lost a life!
-            </div>
-          </>
-        ) : (
-          <>
-            <div className="bomb-status-icon">🛡️</div>
-            <div className="bomb-status-text">SAFE!</div>
-            <div className="bomb-status-sub">Bomb passes to the next player…</div>
-          </>
-        )}
-      </div>
+      <div className="puffer-results-list">
+        {sorted.map((p, i) => {
+          const survived = room.bombSurvived?.[p.id];
+          const pts = room.roundScores?.[p.id] ?? 0;
+          const guess = room.answers?.[p.id];
+          const isSelf = p.id === selfId;
+          const isElim = (room.eliminated || []).includes(p.id);
 
-      {holderPlayer && (
-        <div className={`result-row${revealed ? " revealed" : ""}${holderPlayer.id === selfId ? " result-self" : ""}`}>
-          <div className="result-body">
-            <div className="result-top">
-              <span className="result-name">
-                💣 {holderPlayer.emoji} {holderPlayer.name}
-                {holderPlayer.id === selfId ? " (you)" : ""}
-              </span>
-              <span className="result-pts">+{holderScore} pts</span>
-            </div>
-            <div className="result-guess-row">
-              <span className="result-guess">
-                {holderGuess !== null && holderGuess !== undefined
-                  ? `Guessed: ${formatNum(holderGuess)}${unit ? ` ${unit}` : ""}`
-                  : "No answer"}
-              </span>
-            </div>
-          </div>
-        </div>
-      )}
-
-      <div className="lives-overview">
-        <h3 className="lives-title">Lives remaining</h3>
-        {room.players.map(p => {
-          const lives = room.lives?.[p.id] ?? maxLives;
-          const elim = (room.eliminated || []).includes(p.id);
-          const regenned = (room.regenPlayers || []).includes(p.id);
-          const progress = room.regenProgress?.[p.id] ?? 0;
           return (
-            <div key={p.id} className={`lives-row${elim ? " eliminated-row" : ""}`}>
-              <div className="lives-row-main">
-                <span className="lives-name">
-                  {p.emoji} {p.name}{p.id === selfId ? " (you)" : ""}
-                  {elim && " 💀"}
-                </span>
-                <div className="lives-right">
-                  {regenned && <span className="regen-flash">💚 +1</span>}
-                  <Lives count={lives} max={maxLives} />
-                </div>
+            <div
+              key={p.id}
+              className={`puffer-result-row${isSelf ? " result-self" : ""}${revealed ? " revealed" : ""}`}
+              style={{ animationDelay: `${i * 70}ms` }}
+            >
+              <div className="prr-status">
+                {survived ? <span className="prr-safe">✓</span> : <span className="prr-fail">✗</span>}
               </div>
-              <RegenBar progress={progress} threshold={threshold} />
+              <div className="prr-body">
+                <span className="prr-name">
+                  {p.emoji} {p.name}{isSelf ? " (you)" : ""}{isElim ? " 💀" : ""}
+                </span>
+                <span className="prr-detail">
+                  {guess !== null && guess !== undefined
+                    ? `${formatNum(guess)}${unit ? ` ${unit}` : ""} · ${pts} pts`
+                    : "No answer"}
+                </span>
+              </div>
+              <div className="prr-lives">
+                <Lives count={room.lives?.[p.id] ?? maxLives} max={maxLives} />
+              </div>
             </div>
           );
         })}
       </div>
 
+      {threshold > 0 && (
+        <div className="regen-section">
+          {room.players.map(p => {
+            const progress = room.regenProgress?.[p.id] ?? 0;
+            const regenned = (room.regenPlayers || []).includes(p.id);
+            return (
+              <div key={p.id} className="regen-row">
+                <span className="regen-name">{p.emoji} {p.name}{regenned ? " 💚 +1" : ""}</span>
+                <RegenBar progress={progress} threshold={threshold} />
+              </div>
+            );
+          })}
+        </div>
+      )}
+
       {isHost ? (
         <>
           <button type="button" className="btn-primary btn-large" onClick={nextRound}>
-            {isLastRound ? "See final scores →" : "Next round →"}
+            Next round →
           </button>
           {autoSecs > 0 && <p className="auto-advance-hint">Auto-advancing in {autoSecs}s</p>}
         </>

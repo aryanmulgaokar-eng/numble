@@ -3,6 +3,7 @@ import { useGame } from "../GameContext";
 import { Lives, RegenBar } from "../components/Lives";
 import PointsBadge from "../components/PointsBadge";
 import MyScoreBanner from "../components/MyScoreBanner";
+import { getTier } from "../scoreTiers";
 import { playPtsForScore, playPointsZap } from "../sounds";
 import useAutoAdvance from "../hooks/useAutoAdvance";
 
@@ -56,8 +57,10 @@ export default function ChainRevealScreen() {
   const isLastRound = room.roundNumber >= room.totalRounds;
   const autoSecs = useAutoAdvance(isHost && revealed, nextRound, 15);
 
+  const tier = getTier(myPts, wasZapped);
+
   return (
-    <div className="screen reveal-screen chain-reveal-screen">
+    <div className="screen reveal-screen chain-reveal-screen" style={{ background: `radial-gradient(ellipse at 50% 0%, ${tier.color}18 0%, transparent 60%)` }}>
       <div className="q-header">
         <span className="round-badge">Round {room.roundNumber} of {room.totalRounds}</span>
         <span className="mode-badge">🔗 Cosmic Chain</span>

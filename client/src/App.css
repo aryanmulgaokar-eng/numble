@@ -3553,7 +3553,53 @@ input, textarea, select {
   color: var(--accent) !important;
 }
 
-/* ── Personal score banner (top of every reveal screen) ── */
+/* ── Score reveal full screen (daily between-question) ── */
+@keyframes sr-bg-in    { from { opacity: 0 } to { opacity: 1 } }
+@keyframes sr-emoji-in { 0% { opacity:0; transform: scale(0.2) translateY(-40px) } 65% { transform: scale(1.25) translateY(4px) } 100% { opacity:1; transform: scale(1) translateY(0) } }
+@keyframes sr-phrase-in { 0% { opacity:0; transform: translateY(28px) } 100% { opacity:1; transform: translateY(0) } }
+@keyframes sr-pts-in   { 0% { opacity:0; transform: scale(0.4) } 100% { opacity:1; transform: scale(1) } }
+@keyframes sr-pulse    { 0%,100% { opacity:0.6; transform: scale(1) } 50% { opacity:1; transform: scale(1.08) } }
+
+.score-reveal-fullscreen {
+  position: fixed; inset: 0; z-index: 100;
+  display: flex; flex-direction: column;
+  align-items: center; justify-content: center;
+  gap: 12px;
+  background: var(--bg);
+  animation: sr-bg-in 0.3s ease both;
+  padding: 24px;
+}
+.sr-glow {
+  position: absolute; inset: -20%; border-radius: 50%;
+  animation: sr-pulse 2.5s ease-in-out infinite;
+  pointer-events: none;
+}
+.sr-emoji {
+  font-size: 5rem; line-height: 1; position: relative; z-index: 1;
+  animation: sr-emoji-in 0.55s cubic-bezier(0.34,1.56,0.64,1) 0.1s both;
+}
+.sr-phrase {
+  font-family: var(--font-heading); font-weight: 900;
+  font-size: clamp(1.6rem, 7vw, 2.4rem);
+  letter-spacing: 0.08em; text-transform: uppercase;
+  position: relative; z-index: 1;
+  animation: sr-phrase-in 0.4s ease 0.3s both;
+}
+.sr-pts {
+  font-family: var(--font-heading); font-weight: 900;
+  font-size: clamp(3.5rem, 15vw, 5.5rem); line-height: 1;
+  position: relative; z-index: 1;
+  animation: sr-pts-in 0.45s cubic-bezier(0.34,1.56,0.64,1) 0.45s both;
+}
+.sr-pts-label { font-size: 0.45em; opacity: 0.7; }
+.sr-continue {
+  margin-top: 20px; position: relative; z-index: 1;
+  background: transparent !important;
+  border: 2px solid currentColor !important;
+  animation: sr-phrase-in 0.4s ease 0.6s both;
+}
+
+/* ── Personal score banner (multiplayer reveal screens) ── */
 @keyframes banner-pop-in {
   0%   { opacity: 0; transform: scale(0.65) translateY(-20px); }
   70%  { transform: scale(1.06) translateY(2px); }
@@ -3567,44 +3613,11 @@ input, textarea, select {
   margin: 0 0 18px;
   border: 1px solid rgba(255,255,255,0.1);
   background: rgba(255,255,255,0.04);
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  gap: 4px;
+  display: flex; flex-direction: column; align-items: center; gap: 4px;
 }
-.banner-emoji {
-  font-size: 2.4rem;
-  line-height: 1;
-  margin-bottom: 2px;
-}
-.banner-phrase {
-  font-family: var(--font-heading);
-  font-size: 1.1rem;
-  font-weight: 800;
-  letter-spacing: 0.06em;
-  text-transform: uppercase;
-  opacity: 0.75;
-}
-.banner-pts {
-  font-family: var(--font-heading);
-  font-size: 2.8rem;
-  font-weight: 800;
-  line-height: 1;
-  margin-top: 2px;
-}
-.banner-exact { border-color: rgba(34,211,160,0.5); background: rgba(34,211,160,0.1); }
-.banner-exact .banner-pts   { color: #22d3a0; text-shadow: 0 0 32px rgba(34,211,160,0.7); }
-.banner-exact .banner-phrase { color: #22d3a0; opacity: 1; }
-.banner-great { border-color: rgba(167,139,250,0.5); background: rgba(167,139,250,0.1); }
-.banner-great .banner-pts   { color: #a78bfa; text-shadow: 0 0 24px rgba(167,139,250,0.6); }
-.banner-great .banner-phrase { color: #a78bfa; opacity: 1; }
-.banner-good  { border-color: rgba(108,99,255,0.45); background: rgba(108,99,255,0.09); }
-.banner-good  .banner-pts   { color: #6c63ff; }
-.banner-ok    .banner-pts   { color: var(--text); }
-.banner-zero  .banner-pts   { color: var(--text2); }
-.banner-zap   { border-color: rgba(239,68,68,0.4); background: rgba(239,68,68,0.09); }
-.banner-zap   .banner-pts    { color: #f87171; }
-.banner-zap   .banner-phrase { color: #f87171; opacity: 1; }
+.banner-emoji  { font-size: 2.4rem; line-height: 1; margin-bottom: 2px; }
+.banner-phrase { font-family: var(--font-heading); font-size: 1.1rem; font-weight: 800; letter-spacing: 0.06em; text-transform: uppercase; }
+.banner-pts    { font-family: var(--font-heading); font-size: 2.8rem; font-weight: 800; line-height: 1; margin-top: 2px; }
 
 /* Pulse ring behind the row for exact/great scores */
 .result-row.revealed.pts-row-exact {

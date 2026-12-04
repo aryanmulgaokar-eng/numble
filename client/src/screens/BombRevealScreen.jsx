@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from "react";
 import { useGame } from "../GameContext";
 import { Lives, RegenBar } from "../components/Lives";
 import MyScoreBanner from "../components/MyScoreBanner";
+import { getTier } from "../scoreTiers";
 import { playPtsForScore, playPointsZap } from "../sounds";
 import useAutoAdvance from "../hooks/useAutoAdvance";
 
@@ -48,9 +49,11 @@ export default function BombRevealScreen() {
 
   const isLastRound = room.roundNumber >= room.totalRounds;
   const autoSecs = useAutoAdvance(isHost && revealed, nextRound, 15);
+  const myPts = iAmHolder ? holderScore : 0;
+  const tier = getTier(myPts, exploded && iAmHolder);
 
   return (
-    <div className="screen bomb-reveal-screen">
+    <div className="screen bomb-reveal-screen" style={{ background: `radial-gradient(ellipse at 50% 0%, ${tier.color}18 0%, transparent 60%)` }}>
       <div className="q-header">
         <span className="round-badge">Round {room.roundNumber} of {room.totalRounds}</span>
       </div>

@@ -1,6 +1,6 @@
 import { useState, useEffect, useRef, useCallback } from "react";
 import ConfettiCanvas from "../components/ConfettiCanvas";
-import MyScoreBanner from "../components/MyScoreBanner";
+import ScoreRevealScreen from "../components/ScoreRevealScreen";
 import AdUnit from "../components/AdUnit";
 import { AD_SLOTS } from "../adConfig";
 import {
@@ -920,38 +920,14 @@ export default function DailyScreen({ onMulti, onArchive, onPractice, onMenuOpen
     );
   }
 
-  // Per-question reveal card
+  // Per-question full-screen reveal
   if (qReveal) {
-    const isLast = qIdx === 6;
     return (
-      <div className="screen daily-reveal-screen">
-        <div className="daily-progress">
-          {Array.from({ length: 7 }, (_, i) => (
-            <div key={i} className={`progress-dot${i <= qIdx ? " done" : ""}`} />
-          ))}
-        </div>
-        <div className="round-badge" style={{ alignSelf: "center", marginBottom: 8 }}>
-          Question {qIdx + 1} of 7
-        </div>
-        <MyScoreBanner pts={qReveal.pts} />
-        <div className="daily-reveal-answer-card">
-          <div className="daily-reveal-row">
-            <span className="daily-reveal-label">Correct answer</span>
-            <span className="daily-reveal-value">
-              {formatNum(qReveal.correct)}{qReveal.unit ? ` ${qReveal.unit}` : ""}
-            </span>
-          </div>
-          <div className="daily-reveal-row">
-            <span className="daily-reveal-label">Your guess</span>
-            <span className="daily-reveal-value daily-reveal-guess">
-              {qReveal.guess !== null ? `${formatNum(qReveal.guess)}${qReveal.unit ? ` ${qReveal.unit}` : ""}` : "No answer"}
-            </span>
-          </div>
-        </div>
-        <button type="button" className="btn-primary btn-large" onClick={continueFromReveal}>
-          {isLast ? "See final results →" : "Next question →"}
-        </button>
-      </div>
+      <ScoreRevealScreen
+        pts={qReveal.pts}
+        onContinue={continueFromReveal}
+        isLast={qIdx === 6}
+      />
     );
   }
 

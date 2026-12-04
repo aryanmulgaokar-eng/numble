@@ -3,6 +3,7 @@ import { useGame } from "../GameContext";
 import { Lives, RegenBar } from "../components/Lives";
 import PointsBadge from "../components/PointsBadge";
 import MyScoreBanner from "../components/MyScoreBanner";
+import { getTier } from "../scoreTiers";
 import { playPtsForScore, playPointsZap } from "../sounds";
 import useAutoAdvance from "../hooks/useAutoAdvance";
 
@@ -54,8 +55,10 @@ export default function ReactionRevealScreen() {
   const maxLives = room.settings?.startLives ?? 3;
   const threshold = room.settings?.regenThreshold ?? 150;
 
+  const tier = getTier(myPts, wasZapped);
+
   return (
-    <div className="screen reveal-screen reaction-reveal-screen">
+    <div className="screen reveal-screen reaction-reveal-screen" style={{ background: `radial-gradient(ellipse at 50% 0%, ${tier.color}18 0%, transparent 60%)` }}>
       <div className="q-header">
         <span className="round-badge">Round {room.roundNumber} of {room.totalRounds}</span>
         <span className="mode-badge">⚡ Chain Reaction</span>

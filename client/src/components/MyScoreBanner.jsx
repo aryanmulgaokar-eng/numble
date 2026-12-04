@@ -1,19 +1,5 @@
 import { useEffect, useRef, useState } from "react";
-
-const TIERS = [
-  { min: 100, emoji: "⭐", phrase: "STELLAR!",         cls: "banner-exact" },
-  { min: 90,  emoji: "🚀", phrase: "ESCAPE VELOCITY!", cls: "banner-great" },
-  { min: 75,  emoji: "💫", phrase: "IN ORBIT!",        cls: "banner-great" },
-  { min: 50,  emoji: "🛸", phrase: "LIFTOFF!",         cls: "banner-good"  },
-  { min: 25,  emoji: "☄️", phrase: "OFF COURSE!",      cls: "banner-ok"    },
-  { min: 1,   emoji: "🌑", phrase: "LOST IN SPACE!",   cls: "banner-ok"    },
-  { min: 0,   emoji: "🕳️", phrase: "BLACK HOLE!",      cls: "banner-zero"  },
-];
-
-function getTier(pts, zapped) {
-  if (zapped) return { emoji: "💥", phrase: "SOLAR FLARE! −1 LIFE", cls: "banner-zap" };
-  return TIERS.find(t => pts >= t.min) || TIERS[TIERS.length - 1];
-}
+import { getTier } from "../scoreTiers";
 
 export default function MyScoreBanner({ pts, zapped = false }) {
   const [displayed, setDisplayed] = useState(0);
@@ -42,10 +28,10 @@ export default function MyScoreBanner({ pts, zapped = false }) {
   const tier = getTier(pts, zapped);
 
   return (
-    <div className={`my-score-banner ${tier.cls}`}>
+    <div className="my-score-banner" style={{ borderColor: `${tier.color}60`, background: `${tier.color}12` }}>
       <span className="banner-emoji">{tier.emoji}</span>
-      <span className="banner-phrase">{tier.phrase}</span>
-      <span className="banner-pts">+{displayed} pts</span>
+      <span className="banner-phrase" style={{ color: tier.color }}>{tier.phrase}</span>
+      <span className="banner-pts" style={{ color: tier.color }}>+{displayed} pts</span>
     </div>
   );
 }

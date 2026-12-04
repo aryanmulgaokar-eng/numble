@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from "react";
 import { useGame } from "../GameContext";
 import PointsBadge from "../components/PointsBadge";
 import MyScoreBanner from "../components/MyScoreBanner";
+import { getTier } from "../scoreTiers";
 import { playPtsForScore } from "../sounds";
 import useAutoAdvance from "../hooks/useAutoAdvance";
 
@@ -57,9 +58,10 @@ export default function RevealScreen() {
 
   const isLastRound = room.roundNumber >= room.totalRounds;
   const autoSecs = useAutoAdvance(isHost && revealed, nextRound, 15);
+  const tier = getTier(myPts);
 
   return (
-    <div className="screen reveal-screen">
+    <div className="screen reveal-screen" style={{ background: `radial-gradient(ellipse at 50% 0%, ${tier.color}18 0%, transparent 60%)` }}>
       <div className="q-header">
         <span className="round-badge">Round {room.roundNumber} of {room.totalRounds}</span>
       </div>

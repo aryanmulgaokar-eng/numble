@@ -3,9 +3,17 @@ import AdUnit from "../components/AdUnit";
 import { AD_SLOTS } from "../adConfig";
 import { useGame } from "../GameContext";
 
-function copyCode(code) {
-  const url = `${window.location.origin}?room=${code}`;
-  navigator.clipboard?.writeText(url).catch(() => {});
+function inviteUrl(code) {
+  return `${window.location.origin}?room=${code}`;
+}
+
+function shareInvite(code) {
+  const url = inviteUrl(code);
+  if (navigator.share) {
+    navigator.share({ title: "Join my Numble game", url }).catch(() => {});
+  } else {
+    navigator.clipboard?.writeText(url).catch(() => {});
+  }
 }
 
 const GAME_MODES = [
@@ -59,9 +67,11 @@ export default function LobbyScreen() {
   }
 
   function handleCopy() {
-    copyCode(room.code);
-    setCopied(true);
-    setTimeout(() => setCopied(false), 2000);
+    shareInvite(room.code);
+    if (!navigator.share) {
+      setCopied(true);
+      setTimeout(() => setCopied(false), 2000);
+    }
   }
 
   const ROUND_OPTIONS = [3, 5, 7, 10, 15];
@@ -74,7 +84,7 @@ export default function LobbyScreen() {
         <span className="room-code-label">Room code</span>
         <span className="room-code">{room.code}</span>
         <button type="button" className="btn-copy" onClick={handleCopy}>
-          {copied ? "✓ Copied!" : "Copy invite link"}
+          {copied ? "✓ Copied!" : navigator.share ? "Share invite" : "Copy invite link"}
         </button>
       </div>
 

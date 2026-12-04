@@ -3650,6 +3650,34 @@ input, textarea, select {
   padding: 9px 18px;
   font-size: 0.85rem;
 }
+.lobby-row-actions {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-shrink: 0;
+}
+.lobby-share-btn {
+  background: rgba(255,255,255,0.07);
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  padding: 8px 10px;
+  font-size: 1rem;
+  cursor: pointer;
+  color: var(--text);
+  transition: background 0.15s;
+  line-height: 1;
+}
+.lobby-share-btn:hover { background: rgba(255,255,255,0.13); }
+.lobby-mode-badge {
+  font-size: 0.7rem;
+  font-weight: 600;
+  padding: 2px 7px;
+  border-radius: 10px;
+  background: rgba(108,99,255,0.15);
+  color: var(--accent);
+  border: 1px solid rgba(108,99,255,0.3);
+  white-space: nowrap;
+}
 
 .lobby-footer-note {
   font-size: 0.72rem;

@@ -28,6 +28,58 @@ const MODE_FILTERS = [
   { value: "chain",    label: "🔗 Chain" },
 ];
 
+function useCopyShare(code) {
+  const [state, setState] = useState(null); // "copied" | null
+  function trigger() {
+    const url = `${window.location.origin}?room=${code}`;
+    if (navigator.share) {
+      navigator.share({ title: "Join my Numble game", url }).catch(() => {});
+    } else {
+      navigator.clipboard?.writeText(url).catch(() => {});
+      setState("copied");
+      setTimeout(() => setState(null), 1800);
+    }
+  }
+  return [state === "copied", trigger];
+}
+
+function LobbyRow({ lobby, name, onJoin }) {
+  const [copied, triggerShare] = useCopyShare(lobby.code);
+  return (
+    <div className="public-lobby-row">
+      <div className="lobby-row-info">
+        <div className="lobby-row-top">
+          <span className="lobby-code">{lobby.code}</span>
+          <span className="lobby-mode-badge">{lobby.modeLabel}</span>
+          {lobby.region === MY_REGION && <span className="lobby-nearby">📍 Nearby</span>}
+        </div>
+        <span className="lobby-meta">
+          {lobby.playerCount}/{lobby.maxPlayers} players
+          {lobby.gameMode !== "bomb" ? ` · ${lobby.rounds} rounds` : " · Last player standing"}
+        </span>
+      </div>
+      <div className="lobby-row-actions">
+        <button
+          type="button"
+          className="lobby-share-btn"
+          onClick={triggerShare}
+          title="Copy invite link"
+        >
+          {copied ? "✓" : navigator.share ? "📤" : "🔗"}
+        </button>
+        <button
+          type="button"
+          className="btn-primary lobby-join-btn"
+          disabled={!name.trim()}
+          onClick={() => onJoin(lobby.code)}
+        >
+          Join
+        </button>
+      </div>
+    </div>
+  );
+}
+
 function PublicLobbies({ name, avatar, onJoin }) {
   const [lobbies, setLobbies] = useState(null);
   const [modeFilter, setModeFilter] = useState("any");
@@ -111,27 +163,7 @@ function PublicLobbies({ name, avatar, onJoin }) {
         <p className="lobby-hint">No public lobbies right now — create one and toggle it public!</p>
       ) : (
         lobbies.map(l => (
-          <div key={l.code} className="public-lobby-row">
-            <div className="lobby-row-info">
-              <div className="lobby-row-top">
-                <span className="lobby-code">{l.code}</span>
-                {l.region === MY_REGION && (
-                  <span className="lobby-nearby">📍 Nearby</span>
-                )}
-              </div>
-              <span className="lobby-meta">
-                {l.playerCount}/{l.maxPlayers} players · {l.modeLabel} · {l.rounds} rounds
-              </span>
-            </div>
-            <button
-              type="button"
-              className="btn-primary lobby-join-btn"
-              disabled={!name.trim()}
-              onClick={() => onJoin(l.code)}
-            >
-              Join
-            </button>
-          </div>
+          <LobbyRow key={l.code} lobby={l} name={name} onJoin={onJoin} />
         ))
       )}
 

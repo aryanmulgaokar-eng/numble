@@ -1,5 +1,5 @@
 const { createRoom, findPlayer, getRoom, deleteRoom } = require("./rooms");
-const { generateQuestion, QUESTION_BANK } = require("./questionGenerator");
+const { QUESTION_BANK, generateQuestionsForGame } = require("./questionGenerator");
 const { regionFromHeaders } = require("./region");
 const { isBadName } = require("./profanity");
 
@@ -34,15 +34,44 @@ function calculateScore(guess, answer) {
   return Math.max(0, Math.round(100 * (1 - percentOff)));
 }
 
+// Pre-fetch a batch of AI questions into room.questionPool in the background.
+async function prefetchQuestions(room, count = 40) {
+  try {
+    const qs = await generateQuestionsForGame(count);
+    if (!room.questionPool) room.questionPool = [];
+    const used = room.usedQuestions || new Set();
+    for (const q of qs) {
+      if (!used.has(q.question)) room.questionPool.push(q);
+    }
+  } catch {}
+}
+
 function pickQuestion(room) {
   if (!room.usedQuestions) room.usedQuestions = new Set();
-  let available = QUESTION_BANK.filter(q => !room.usedQuestions.has(q.question));
+  if (!room.questionPool) room.questionPool = [];
+
+  // Prefer AI-generated pool (richer variety), fall back to static bank
+  const aiAvail   = room.questionPool.filter(q => !room.usedQuestions.has(q.question));
+  const statAvail = QUESTION_BANK.filter(q => !room.usedQuestions.has(q.question));
+  const available = aiAvail.length > 0 ? aiAvail : statAvail;
+
+  let pool;
   if (available.length === 0) {
-    room.usedQuestions.clear();
-    available = QUESTION_BANK;
+    // Exhausted everything — only reset the static bank's used flags
+    for (const q of QUESTION_BANK) room.usedQuestions.delete(q.question);
+    pool = QUESTION_BANK;
+  } else {
+    pool = available;
   }
-  const q = available[Math.floor(Math.random() * available.length)];
+
+  const q = pool[Math.floor(Math.random() * pool.length)];
   room.usedQuestions.add(q.question);
+
+  // Keep AI pool stocked: replenish when fewer than 15 unused remain
+  if (aiAvail.length < 15) {
+    prefetchQuestions(room, 40).catch(() => {});
+  }
+
   return q;
 }
 
@@ -741,6 +770,11 @@ module.exports = function registerSocketHandlers(io) {
         initLives(room);
       }
 
+      // Fire-and-forget: pre-load AI questions into pool before game begins
+      room.questionPool = [];
+      room.usedQuestions = new Set();
+      prefetchQuestions(room, 50).catch(() => {});
+
       if (room.gameMode === "bomb") {
         room.bombHolder = null;
         room.bombSurvived = {};
@@ -858,6 +892,7 @@ module.exports = function registerSocketHandlers(io) {
       room.bombTyping = [];
       room.bombDrafts = {};
       room.usedQuestions = new Set();
+      room.questionPool = [];
       room.lastTurnResult = null;
       room.zappedPlayers = [];
       room.chainHolder = null;

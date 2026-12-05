@@ -491,4 +491,50 @@ async function getDailyQuestionsForDate(dateStr) {
   return baseSet;
 }
 
-module.exports = { getDailyQuestionsForDate, pickForDate, QUESTION_BANK };
+// ── Batch question generation for multiplayer games ───────────────────────────
+// Generates a batch of unique questions on-demand so the pool stays fresh.
+
+async function generateQuestionsForGame(count = 40) {
+  if (!process.env.ANTHROPIC_API_KEY) return [];
+
+  try {
+    const response = await getClient().messages.create({
+      model: "claude-haiku-5-5",
+      max_tokens: 5000,
+      messages: [{
+        role: "user",
+        content: `Generate exactly ${count} unique challenging numerical trivia questions for a multiplayer number-guessing party game. Spread topics evenly across: space/astronomy, geography, biology/animals, history, sports/athletics, music, food/cooking, engineering/architecture, physics/chemistry, economics/technology, medicine/health, world records/extremes, language/culture, environment/oceans, and mathematics.
+
+Rules for every question:
+- Specific verifiable fact — NOT common knowledge (no "days in a year", "boiling point of water")
+- Answer must be a POSITIVE number greater than zero
+- Players must estimate — exact answer should be non-obvious
+- No duplicate topics within this batch
+
+Reply with ONLY a JSON array, no other text:
+[{"question":"...?","answer":123,"unit":"km","hint":"8-12 word order-of-magnitude clue"},...]`,
+      }],
+    });
+
+    const text = response.content[0].text.trim();
+    const match = text.match(/\[[\s\S]*\]/);
+    if (!match) return [];
+    const arr = JSON.parse(match[0]);
+    if (!Array.isArray(arr)) return [];
+
+    return arr
+      .filter(d => typeof d.answer === "number" && isFinite(d.answer) && d.answer > 0)
+      .slice(0, count)
+      .map(d => ({
+        question: String(d.question),
+        answer: Number(d.answer),
+        unit: String(d.unit ?? ""),
+        hint: String(d.hint ?? ""),
+      }));
+  } catch (err) {
+    console.error("Game question batch generation failed:", err.message);
+    return [];
+  }
+}
+
+module.exports = { getDailyQuestionsForDate, pickForDate, QUESTION_BANK, generateQuestionsForGame };

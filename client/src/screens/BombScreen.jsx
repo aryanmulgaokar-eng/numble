@@ -44,7 +44,7 @@ function RegenBar({ segments, regenThreshold }) {
   );
 }
 
-function PufferCircle({ players, selfId, lives, maxLives, eliminated, bombHolder, bombTyping, secsLeft, regenSegments, regenThreshold }) {
+function PufferCircle({ players, selfId, lives, maxLives, eliminated, bombHolder, bombTyping, bombDrafts, secsLeft, regenSegments, regenThreshold }) {
   const n = players.length;
   const R = n <= 2 ? 80 : n <= 3 ? 90 : n <= 4 ? 98 : n <= 5 ? 110 : n <= 6 ? 118 : 124;
   const starClass = secsLeft <= 3 ? "star-critical" : secsLeft <= 5 ? "star-warning" : "";
@@ -61,6 +61,7 @@ function PufferCircle({ players, selfId, lives, maxLives, eliminated, bombHolder
         const isElim = eliminated.includes(p.id);
         const isHolder = p.id === bombHolder;
         const isTyping = isHolder && (bombTyping || []).includes(p.id);
+        const draftText = bombDrafts?.[p.id] ?? "";
         const isDisconnected = !!p.disconnected;
         const livesCount = lives?.[p.id] ?? maxLives;
 
@@ -72,7 +73,7 @@ function PufferCircle({ players, selfId, lives, maxLives, eliminated, bombHolder
           >
             <div className="pfc-emoji-row">
               <span className="pfc-emoji">{p.emoji}</span>
-              {isTyping && <span className="pfc-status-badge pfc-typing">···</span>}
+              {isTyping && <span className="pfc-status-badge pfc-typing">{draftText || "···"}</span>}
               {isElim && <span className="pfc-status-badge pfc-dead">💀</span>}
             </div>
             <div className="pfc-name">{isSelf ? `${p.name} ★` : p.name}</div>
@@ -93,7 +94,6 @@ export default function BombScreen() {
   const [draft, setDraft] = useState("");
   const [feedback, setFeedback] = useState(null);
   const inputRef = useRef(null);
-  const typingThrottle = useRef(false);
   const msLeft = useCountdown(room.phaseDeadline);
   const secsLeft = Math.ceil(msLeft / 1000);
   const pct = room.phaseDeadline && room.phaseDuration
@@ -135,11 +135,7 @@ export default function BombScreen() {
   function handleTyping(val) {
     setDraft(val);
     if (feedback && !feedback.survived) setFeedback(null);
-    if (!typingThrottle.current) {
-      typingThrottle.current = true;
-      signalBombTyping();
-      setTimeout(() => { typingThrottle.current = false; }, 2000);
-    }
+    signalBombTyping(val);
   }
 
   function handleSubmit(e) {
@@ -172,6 +168,7 @@ export default function BombScreen() {
         eliminated={room.eliminated || []}
         bombHolder={room.bombHolder}
         bombTyping={room.bombTyping}
+        bombDrafts={room.bombDrafts}
         secsLeft={secsLeft}
         regenSegments={room.regenSegments}
         regenThreshold={room.settings?.regenThreshold ?? 500}
@@ -194,9 +191,11 @@ export default function BombScreen() {
         <div className="puffer-input-area">
           {feedback && !feedback.survived && (
             <div className="puffer-feedback-bad">
-              {feedback.score > 0
-                ? `${feedback.score} pts — not close enough! Try a different number`
-                : "Way off! Try a different number"}
+              {feedback.score >= 15
+                ? "So close! Try a bit higher or lower"
+                : feedback.score > 0
+                ? "Not close enough — try a different number"
+                : "Way off! Try a completely different number"}
             </div>
           )}
           <form onSubmit={handleSubmit} className="answer-form">

@@ -88,7 +88,7 @@ export function GameProvider({ children }) {
     renameSelf: (name) => socket.emit("rename", { name }),
     startGame: () => socket.emit("start_game"),
     submitAnswer: (answer) => socket.emit("submit_answer", { answer }),
-    signalBombTyping: () => socket.emit("bomb_typing"),
+    signalBombTyping: (draft) => socket.emit("bomb_typing", { draft }),
     submitChainAnswer: (answer, hl) => socket.emit("submit_answer", { answer, hl }),
     submitChainHL: (hl) => socket.emit("submit_answer", { hl }),
     nextRound: () => socket.emit("next_round"),

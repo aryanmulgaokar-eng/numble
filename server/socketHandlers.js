@@ -34,8 +34,16 @@ function calculateScore(guess, answer) {
   return Math.max(0, Math.round(100 * (1 - percentOff)));
 }
 
-function pickQuestion() {
-  return QUESTION_BANK[Math.floor(Math.random() * QUESTION_BANK.length)];
+function pickQuestion(room) {
+  if (!room.usedQuestions) room.usedQuestions = new Set();
+  let available = QUESTION_BANK.filter(q => !room.usedQuestions.has(q.question));
+  if (available.length === 0) {
+    room.usedQuestions.clear();
+    available = QUESTION_BANK;
+  }
+  const q = available[Math.floor(Math.random() * available.length)];
+  room.usedQuestions.add(q.question);
+  return q;
 }
 
 function roomSnapshot(room, forPlayerId) {
@@ -65,6 +73,7 @@ function roomSnapshot(room, forPlayerId) {
     isBombHolder: forPlayerId === room.bombHolder,
     bombSurvived: room.bombSurvived ?? {},
     bombTyping: room.bombTyping ?? [],
+    bombDrafts: room.bombDrafts ?? {},
     lastTurnResult: room.lastTurnResult ?? null,
     // Reaction mode
     zappedPlayers: showAnswer ? (room.zappedPlayers || []) : [],
@@ -217,12 +226,7 @@ module.exports = function registerSocketHandlers(io) {
     for (const p of room.players) p.submitted = false;
     broadcastRoomUpdate(room);
 
-    let q;
-    try {
-      q = await generateQuestion();
-    } catch {
-      q = { question: "How many bones are in the adult human body?", answer: 206, unit: "bones", hint: "More than 100, less than 250" };
-    }
+    const q = pickQuestion(room);
 
     if (!getRoom(room.code)) return;
 
@@ -293,6 +297,7 @@ module.exports = function registerSocketHandlers(io) {
     room.roundScores = {};
     room.bombSurvived = {};
     room.bombTyping = [];
+    room.bombDrafts = {};
     room.regenPlayers = [];
 
     const active = activePlayers(room);
@@ -303,7 +308,7 @@ module.exports = function registerSocketHandlers(io) {
 
     room.bombHolder = nextBombHolder(room);
 
-    const q = pickQuestion();
+    const q = pickQuestion(room);
     room.currentQuestion = { question: q.question, unit: q.unit };
     room.correctAnswer = q.answer;
     room.phase = PHASES.BOMB_QUESTION;
@@ -326,6 +331,7 @@ module.exports = function registerSocketHandlers(io) {
     clearTimeout(room.phaseTimer);
     room.phaseTimer = null;
     room.bombTyping = [];
+    room.bombDrafts = {};
 
     const holder = room.bombHolder;
 
@@ -372,7 +378,7 @@ module.exports = function registerSocketHandlers(io) {
       return;
     }
 
-    const q = pickQuestion();
+    const q = pickQuestion(room);
     room.currentQuestion = { question: q.question, unit: q.unit, hint: q.hint };
     room.correctAnswer = q.answer;
     room.phase = PHASES.REACT_QUESTION;
@@ -466,7 +472,7 @@ module.exports = function registerSocketHandlers(io) {
 
     room.chainHolder = nextChainHolder(room);
 
-    const q = pickQuestion();
+    const q = pickQuestion(room);
     room.currentQuestion = { question: q.question, unit: q.unit, hint: q.hint };
     room.correctAnswer = q.answer;
     room.phase = PHASES.CHAIN_QUESTION;
@@ -850,6 +856,8 @@ module.exports = function registerSocketHandlers(io) {
       room.bombHolder = null;
       room.bombSurvived = {};
       room.bombTyping = [];
+      room.bombDrafts = {};
+      room.usedQuestions = new Set();
       room.lastTurnResult = null;
       room.zappedPlayers = [];
       room.chainHolder = null;
@@ -871,15 +879,15 @@ module.exports = function registerSocketHandlers(io) {
       broadcastRoomUpdate(room);
     });
 
-    socket.on("bomb_typing", () => {
+    socket.on("bomb_typing", ({ draft } = {}) => {
       const room = getMyRoom();
       if (!room || room.phase !== PHASES.BOMB_QUESTION) return;
       if (room.eliminated.includes(socket.id) || room.bombSurvived?.[socket.id]) return;
       if (!room.bombTyping) room.bombTyping = [];
-      if (!room.bombTyping.includes(socket.id)) {
-        room.bombTyping.push(socket.id);
-        broadcastRoomUpdate(room);
-      }
+      if (!room.bombTyping.includes(socket.id)) room.bombTyping.push(socket.id);
+      if (!room.bombDrafts) room.bombDrafts = {};
+      room.bombDrafts[socket.id] = typeof draft === "string" ? draft.slice(0, 30) : "";
+      broadcastRoomUpdate(room);
     });
 
     socket.on("disconnect", () => {

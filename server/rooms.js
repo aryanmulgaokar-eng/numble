@@ -39,7 +39,7 @@ function createRoom(hostSocketId, hostName) {
       reactionTime: 10,
       chainTime: 15,
       chainHLBonus: 30,
-      maxPlayers: 20,
+      maxPlayers: 16,
     },
     // Phase timing (sent to clients for timer bars)
     phaseDuration: null,

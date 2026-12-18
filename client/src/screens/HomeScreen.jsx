@@ -277,21 +277,21 @@ export default function HomeScreen({ onBack }) {
           <button
             type="button"
             className={`tab-btn${tab === "create" ? " active" : ""}`}
-            onClick={() => setTab("create")}
+            onClick={() => { setTab("create"); clearError(); }}
           >
             Create
           </button>
           <button
             type="button"
             className={`tab-btn${tab === "join" ? " active" : ""}`}
-            onClick={() => setTab("join")}
+            onClick={() => { setTab("join"); clearError(); }}
           >
             Join
           </button>
           <button
             type="button"
             className={`tab-btn${tab === "public" ? " active" : ""}`}
-            onClick={() => setTab("public")}
+            onClick={() => { setTab("public"); clearError(); }}
           >
             🌐 Public
           </button>

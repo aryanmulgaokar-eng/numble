@@ -115,7 +115,7 @@ export default function ChainScreen() {
       {hasPrevious && (
         <div className="chain-reference">
           <span className="chain-ref-label">Last answer was</span>
-          <span className="chain-ref-value">{formatNum(room.chainPreviousAnswer)}{unit ? ` ${unit}` : ""}</span>
+          <span className="chain-ref-value">{formatNum(room.chainPreviousAnswer)}{room.chainPreviousUnit ? ` ${room.chainPreviousUnit}` : ""}</span>
         </div>
       )}
 

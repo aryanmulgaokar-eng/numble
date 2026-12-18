@@ -112,7 +112,9 @@ function roomSnapshot(room, forPlayerId) {
     // Chain mode
     chainHolder: room.chainHolder ?? null,
     chainPreviousAnswer: room.chainPreviousAnswer ?? null,
+    chainPreviousUnit: room.chainPreviousUnit ?? null,
     chainRevealPrevAnswer: room.chainRevealPrevAnswer ?? null,
+    chainRevealPrevUnit: room.chainRevealPrevUnit ?? null,
     chainHLChoices: showAnswer ? (room.chainHLChoices || {}) : { [forPlayerId]: room.chainHLChoices?.[forPlayerId] ?? null },
     isChainHolder: forPlayerId === room.chainHolder,
     myChainHL: room.chainHLChoices?.[forPlayerId] ?? null,
@@ -563,7 +565,9 @@ module.exports = function registerSocketHandlers(io) {
     }
 
     room.chainRevealPrevAnswer = room.chainPreviousAnswer;
+    room.chainRevealPrevUnit = room.chainPreviousUnit;
     room.chainPreviousAnswer = room.correctAnswer;
+    room.chainPreviousUnit = room.currentQuestion?.unit ?? null;
 
     room.phase = PHASES.CHAIN_REVEAL;
     room.phaseDuration = CHAIN_REVEAL_MS;
@@ -897,7 +901,9 @@ module.exports = function registerSocketHandlers(io) {
       room.zappedPlayers = [];
       room.chainHolder = null;
       room.chainPreviousAnswer = null;
+      room.chainPreviousUnit = null;
       room.chainRevealPrevAnswer = null;
+      room.chainRevealPrevUnit = null;
       room.chainHLChoices = {};
       // Spectators stay as spectators; they can join explicitly via set_spectator
       for (const p of room.players) {

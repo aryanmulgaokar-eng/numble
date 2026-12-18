@@ -31,7 +31,7 @@ function shareInvite(code) {
 
 const GAME_MODES = [
   { id: "standard", icon: "⭐", name: "Standard",      desc: "Everyone answers — most accurate score wins each round" },
-  { id: "bomb",     icon: "💣", name: "Numble Bomb",   desc: "Take turns answering clockwise. Survive your timer or lose a life. Last player standing wins!" },
+  { id: "bomb",     icon: "💣", name: "Numble Bomb",   desc: "Take turns clockwise. Keep guessing until you score ≥20 pts or the timer runs out — time out and lose a life. Last standing wins!" },
   { id: "reaction", icon: "⚡", name: "Chain Reaction", desc: "Everyone answers at once — lowest scorer gets zapped. Last player standing wins!" },
   { id: "chain",    icon: "🔗", name: "Cosmic Chain",  desc: "Predict Higher or Lower, then prove it. Wrong prediction loses a life!" },
 ];

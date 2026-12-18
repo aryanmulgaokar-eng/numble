@@ -24,6 +24,14 @@ function proximityPct(guess, answer) {
   return calcScore(guess, answer);
 }
 
+function pctOffLabel(guess, answer) {
+  if (answer === 0 || !isFinite(answer)) return null;
+  const raw = Math.abs(guess - answer) / Math.abs(answer) * 100;
+  if (raw === 0) return null; // exact — handled separately
+  if (raw < 0.5) return "< 1% off";
+  return `${Math.min(999, Math.round(raw))}% off`;
+}
+
 export default function RevealScreen() {
   const { room, selfId, nextRound } = useGame();
   const isHost = selfId === room.hostId;
@@ -119,11 +127,11 @@ export default function RevealScreen() {
                       {pts === 100
                         ? "Exact! 🎯"
                         : pts >= 90
-                        ? `So close! 🔥 · ${Math.min(999, Math.round(Math.abs(guess - answer) / Math.abs(answer) * 100))}% off`
+                        ? `So close! 🔥${pctOffLabel(guess, answer) ? ` · ${pctOffLabel(guess, answer)}` : ""}`
                         : pts >= 50
-                        ? `Not bad 👍 · ${Math.min(999, Math.round(Math.abs(guess - answer) / Math.abs(answer) * 100))}% off`
+                        ? `Not bad 👍${pctOffLabel(guess, answer) ? ` · ${pctOffLabel(guess, answer)}` : ""}`
                         : pts > 0
-                        ? `Way off 😬 · ${Math.min(999, Math.round(Math.abs(guess - answer) / Math.abs(answer) * 100))}% off`
+                        ? `Way off 😬${pctOffLabel(guess, answer) ? ` · ${pctOffLabel(guess, answer)}` : ""}`
                         : "No points 💀"}
                     </span>
                   )}

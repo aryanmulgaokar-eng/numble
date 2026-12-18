@@ -22,6 +22,8 @@ export default function ChainRevealScreen() {
   const { question, unit } = room.currentQuestion ?? {};
   const answer = room.correctAnswer;
   const prevAnswer = room.chainRevealPrevAnswer;
+  const prevUnit = room.chainRevealPrevUnit;
+  const isBaselineRound = prevAnswer === null || prevAnswer === undefined;
   const wasZapped = (room.zappedPlayers || []).includes(selfId);
   const maxLives = room.settings?.startLives ?? 3;
   const threshold = room.settings?.regenThreshold ?? 150;
@@ -76,19 +78,23 @@ export default function ChainRevealScreen() {
             {formatNum(answer)}{unit ? ` ${unit}` : ""}
           </span>
         </div>
-        {prevAnswer !== null && prevAnswer !== undefined && (
+        {isBaselineRound ? (
+          <div className="chain-direction">
+            <span className="direction-baseline">📍 Baseline round — predictions start next round</span>
+          </div>
+        ) : (
           <div className="chain-direction">
             {answer > prevAnswer
-              ? <span className="direction-higher">⬆️ Higher than last ({formatNum(prevAnswer)})</span>
+              ? <span className="direction-higher">⬆️ Higher than last ({formatNum(prevAnswer)}{prevUnit ? ` ${prevUnit}` : ""})</span>
               : answer < prevAnswer
-              ? <span className="direction-lower">⬇️ Lower than last ({formatNum(prevAnswer)})</span>
-              : <span className="direction-equal">➡️ Same as last ({formatNum(prevAnswer)}) — Lower wins</span>
+              ? <span className="direction-lower">⬇️ Lower than last ({formatNum(prevAnswer)}{prevUnit ? ` ${prevUnit}` : ""})</span>
+              : <span className="direction-equal">➡️ Same as last ({formatNum(prevAnswer)}{prevUnit ? ` ${prevUnit}` : ""}) — Lower wins</span>
             }
           </div>
         )}
       </div>
 
-      {wasZapped && (
+      {!isBaselineRound && wasZapped && (
         <div className="zap-banner">
           ⚡ Wrong prediction — you lost a life!
         </div>

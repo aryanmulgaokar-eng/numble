@@ -636,7 +636,10 @@ function ResultsView({ results, distribution, stats, newAchievements, leaderboar
                   <span className={`breakdown-direction${b.guess > b.correct ? " high" : " low"}`}>
                     {b.guess > b.correct ? "↑ too high" : "↓ too low"}
                     {" · "}
-                    {Math.min(999, Math.round(Math.abs(b.guess - b.correct) / Math.abs(b.correct) * 100))}% off
+                    {(() => {
+                      const raw = Math.abs(b.guess - b.correct) / Math.abs(b.correct) * 100;
+                      return raw < 0.5 ? "< 1% off" : `${Math.min(999, Math.round(raw))}% off`;
+                    })()}
                   </span>
                 )}
               </div>
@@ -704,6 +707,7 @@ export default function DailyScreen({ onMulti, onArchive, onPractice, onMenuOpen
   const timerRef = useRef(null);
   const inputRef = useRef(null);
   const answersRef = useRef(Array(7).fill(null));
+  const draftRef = useRef("");
 
   useEffect(() => {
     const stored = getStoredResult();
@@ -765,6 +769,7 @@ export default function DailyScreen({ onMulti, onArchive, onPractice, onMenuOpen
     if (phase !== "playing" || qReveal) return;
     setTimeLeft(QUESTION_TIME);
     setDraft("");
+    draftRef.current = "";
     if (inputRef.current) setTimeout(() => inputRef.current?.focus(), 50);
 
     timerRef.current = setInterval(() => {
@@ -772,7 +777,9 @@ export default function DailyScreen({ onMulti, onArchive, onPractice, onMenuOpen
         if (t <= 4 && t > 1) playUrgent();
         if (t <= 1) {
           clearInterval(timerRef.current);
-          advanceQuestion(null);
+          const d = draftRef.current.trim();
+          const num = Number(d.replace(/,/g, ""));
+          advanceQuestion(d !== "" && d !== "-" && isFinite(num) ? num : null);
           return 0;
         }
         return t - 1;
@@ -1017,7 +1024,7 @@ export default function DailyScreen({ onMulti, onArchive, onPractice, onMenuOpen
               type="number"
               inputMode="decimal"
               value={draft}
-              onChange={(e) => setDraft(e.target.value)}
+              onChange={(e) => { setDraft(e.target.value); draftRef.current = e.target.value; }}
               placeholder="Enter a number…"
               step="any"
             />

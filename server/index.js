@@ -122,12 +122,13 @@ function collectPublicLobbies(viewerRegion, modeFilter) {
   const list = [];
   for (const room of rooms.values()) {
     if (!room.isPublic || room.phase !== "LOBBY") continue;
-    if (room.players.length >= 12) continue; // cap public rooms at 12
+    const max = room.settings?.maxPlayers ?? 16;
+    if (room.players.length >= max) continue;
     if (modeFilter && modeFilter !== "any" && room.gameMode !== modeFilter) continue;
     list.push({
       code: room.code,
       playerCount: room.players.length,
-      maxPlayers: 12,
+      maxPlayers: max,
       gameMode: room.gameMode || "standard",
       modeLabel: MODE_LABELS[room.gameMode] || "⭐ Standard",
       region: room.region ?? null,

@@ -119,11 +119,11 @@ export default function RevealScreen() {
                       {pts === 100
                         ? "Exact! 🎯"
                         : pts >= 90
-                        ? "So close! 🔥"
+                        ? `So close! 🔥 · ${Math.min(999, Math.round(Math.abs(guess - answer) / Math.abs(answer) * 100))}% off`
                         : pts >= 50
-                        ? "Not bad 👍"
+                        ? `Not bad 👍 · ${Math.min(999, Math.round(Math.abs(guess - answer) / Math.abs(answer) * 100))}% off`
                         : pts > 0
-                        ? "Way off 😬"
+                        ? `Way off 😬 · ${Math.min(999, Math.round(Math.abs(guess - answer) / Math.abs(answer) * 100))}% off`
                         : "No points 💀"}
                     </span>
                   )}

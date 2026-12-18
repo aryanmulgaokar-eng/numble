@@ -38,6 +38,12 @@ export function GameProvider({ children }) {
       if (credRef.current) credRef.current = { ...credRef.current, playerName: name };
       try { localStorage.setItem("numble_name", name); } catch {}
     }
+    function onRoomClosed() {
+      setRoom(null);
+      credRef.current = null;
+      roomCodeRef.current = null;
+      setError("The host left — game ended.");
+    }
 
     socket.on("connect", onConnect);
     socket.on("disconnect", onDisconnect);
@@ -45,6 +51,7 @@ export function GameProvider({ children }) {
     socket.on("error_message", onError);
     socket.on("kicked", onKicked);
     socket.on("rename_ok", onRenameOk);
+    socket.on("room_closed", onRoomClosed);
 
     // Page Visibility API: reconnect immediately when tab comes back
     function onVisibilityChange() {
@@ -61,6 +68,7 @@ export function GameProvider({ children }) {
       socket.off("error_message", onError);
       socket.off("kicked", onKicked);
       socket.off("rename_ok", onRenameOk);
+      socket.off("room_closed", onRoomClosed);
       document.removeEventListener("visibilitychange", onVisibilityChange);
     };
   }, []);

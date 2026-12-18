@@ -160,7 +160,7 @@ function drawResultCard(canvas, date, totalScore, breakdown, streak) {
   ctx.font = "14px system-ui, sans-serif";
   ctx.fillStyle = "#9090b0";
   ctx.textAlign = "center";
-  ctx.fillText("numble.onrender.com", cx, 465);
+  ctx.fillText(window.location.hostname, cx, 465);
 }
 
 // ── Bell curve ────────────────────────────────────────────────────────────────
@@ -979,6 +979,10 @@ export default function DailyScreen({ onMulti, onArchive, onPractice, onMenuOpen
   const pct = timeLeft / QUESTION_TIME;
   const urgent = timeLeft <= 7;
 
+  const runningScore = answers.slice(0, qIdx).reduce((sum, guess, i) => {
+    return sum + (correctAnswers ? calcScore(guess, correctAnswers[i]) : 0);
+  }, 0);
+
   return (
     <>
       <ConfettiCanvas active={confetti} />
@@ -991,6 +995,7 @@ export default function DailyScreen({ onMulti, onArchive, onPractice, onMenuOpen
 
         <div className="q-header">
           <span className="round-badge">Question {qIdx + 1} of 7</span>
+          {qIdx > 0 && <span className="running-score-badge">{runningScore} pts</span>}
           <span className={`timer-badge${urgent ? " urgent" : ""}`}>{timeLeft}s</span>
         </div>
 

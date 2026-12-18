@@ -426,6 +426,15 @@ ul { list-style: none; }
   color: var(--accent);
   letter-spacing: 0.04em;
 }
+.running-score-badge {
+  font-size: 0.8rem;
+  font-weight: 700;
+  padding: 4px 10px;
+  border-radius: 999px;
+  background: rgba(34,211,160,0.15);
+  color: var(--success);
+  letter-spacing: 0.04em;
+}
 
 /* ── Question screen ── */
 .question-screen { gap: 14px; }

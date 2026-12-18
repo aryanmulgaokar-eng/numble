@@ -935,7 +935,7 @@ module.exports = function registerSocketHandlers(io) {
         return;
       }
       room.players = room.players.filter(p => p.id !== socket.id);
-      if (room.players.length === 0) { clearTimeout(room.phaseTimer); deleteRoom(room.code); return; }
+      if (room.players.length === 0) { io.to(room.code).emit("room_closed"); clearTimeout(room.phaseTimer); deleteRoom(room.code); return; }
       if (room.hostId === socket.id) room.hostId = room.players[0].id;
       socket.leave(room.code);
       delete socket.data.roomCode;
@@ -960,7 +960,7 @@ module.exports = function registerSocketHandlers(io) {
       // ── Lobby disconnect: remove immediately ──
       if (room.phase === PHASES.LOBBY) {
         room.players = room.players.filter(p => p.id !== socket.id);
-        if (room.players.length === 0) { clearTimeout(room.phaseTimer); deleteRoom(room.code); return; }
+        if (room.players.length === 0) { io.to(room.code).emit("room_closed"); clearTimeout(room.phaseTimer); deleteRoom(room.code); return; }
         if (room.hostId === socket.id) room.hostId = room.players[0].id;
         broadcastRoomUpdate(room);
         return;
@@ -1005,7 +1005,7 @@ module.exports = function registerSocketHandlers(io) {
         const p = r.players.find(pl => pl.id === socket.id && pl.disconnected);
         if (!p) return; // already reconnected
         r.players = r.players.filter(pl => pl.id !== socket.id);
-        if (r.players.length === 0) { clearTimeout(r.phaseTimer); deleteRoom(r.code); return; }
+        if (r.players.length === 0) { io.to(r.code).emit("room_closed"); clearTimeout(r.phaseTimer); deleteRoom(r.code); return; }
         // Reassign host if needed (edge case: host was sole non-disconnected player)
         if (r.hostId === socket.id) {
           const next = r.players.find(pl => !pl.disconnected);

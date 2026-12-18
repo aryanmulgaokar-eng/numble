@@ -8,12 +8,24 @@ function inviteUrl(code) {
   return `${window.location.origin}?room=${code}`;
 }
 
+function fallbackCopy(text) {
+  const ta = document.createElement("textarea");
+  ta.value = text;
+  ta.style.cssText = "position:fixed;top:-9999px;left:-9999px;opacity:0";
+  document.body.appendChild(ta);
+  ta.select();
+  try { document.execCommand("copy"); } catch {}
+  document.body.removeChild(ta);
+}
+
 function shareInvite(code) {
   const url = inviteUrl(code);
   if (navigator.share) {
     navigator.share({ title: "Join my Numble game", url }).catch(() => {});
+  } else if (navigator.clipboard?.writeText) {
+    navigator.clipboard.writeText(url).catch(() => fallbackCopy(url));
   } else {
-    navigator.clipboard?.writeText(url).catch(() => {});
+    fallbackCopy(url);
   }
 }
 

@@ -117,6 +117,19 @@ export default function ReactionRevealScreen() {
                   <span className="result-guess">
                     {guess != null ? `${formatNum(guess)}${unit ? ` ${unit}` : ""}` : "No answer"}
                   </span>
+                  {guess != null && answer && (
+                    <span className="result-pct-off">
+                      {pts === 100
+                        ? "Exact! 🎯"
+                        : pts >= 90
+                        ? `So close! 🔥 · ${Math.min(999, Math.round(Math.abs(guess - answer) / Math.abs(answer) * 100))}% off`
+                        : pts >= 50
+                        ? `Not bad 👍 · ${Math.min(999, Math.round(Math.abs(guess - answer) / Math.abs(answer) * 100))}% off`
+                        : pts > 0
+                        ? `Way off 😬 · ${Math.min(999, Math.round(Math.abs(guess - answer) / Math.abs(answer) * 100))}% off`
+                        : "No points 💀"}
+                    </span>
+                  )}
                 </div>
                 <div className="result-bar-track">
                   <div

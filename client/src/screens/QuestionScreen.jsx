@@ -54,10 +54,25 @@ export default function QuestionScreen() {
     }
   }, [secsLeft, alreadySubmitted]);
 
+  // Auto-submit when timer expires if player has a valid draft
+  const autoSubmittedRef = useRef(false);
+  useEffect(() => {
+    if (msLeft === 0 && !alreadySubmitted && !autoSubmittedRef.current && draft.trim() !== "") {
+      const num = Number(draft.replace(/,/g, ""));
+      if (isFinite(num)) {
+        autoSubmittedRef.current = true;
+        submitAnswer(num);
+        setSubmitted(true);
+      }
+    }
+  }, [msLeft, alreadySubmitted, draft, submitAnswer]);
+
+  useEffect(() => { autoSubmittedRef.current = false; }, [room.roundNumber]);
+
   function handleSubmit(e) {
     e.preventDefault();
     const num = Number(draft.replace(/,/g, ""));
-    if (!isFinite(num) || num < 0 || draft.trim() === "") return;
+    if (!isFinite(num) || draft.trim() === "" || draft.trim() === "-") return;
     submitAnswer(num);
     setSubmitted(true);
   }
@@ -141,7 +156,6 @@ export default function QuestionScreen() {
               value={draft}
               onChange={(e) => setDraft(e.target.value)}
               placeholder="Enter a number…"
-              min="0"
               step="any"
               autoFocus
             />
@@ -149,7 +163,7 @@ export default function QuestionScreen() {
           <button
             type="submit"
             className="btn-primary btn-large"
-            disabled={draft.trim() === "" || !isFinite(Number(draft))}
+            disabled={draft.trim() === "" || draft.trim() === "-" || !isFinite(Number(draft))}
           >
             Lock in answer →
           </button>

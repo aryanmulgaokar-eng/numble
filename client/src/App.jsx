@@ -41,9 +41,10 @@ function ReconnectingToast() {
 }
 
 function InGameHeader() {
-  const { room } = useGame();
+  const { room, leaveRoom } = useGame();
   const [soundOn, setSoundOnState] = useState(isSoundOn);
   const [copied, setCopied] = useState(false);
+  const [confirmLeave, setConfirmLeave] = useState(false);
   if (!room || room.phase === "LOBBY" || room.phase === "GAME_OVER") return null;
 
   function toggleSound() {
@@ -73,6 +74,14 @@ function InGameHeader() {
       <button type="button" className={`sound-toggle-btn${soundOn ? "" : " muted"}`} onClick={toggleSound} title={soundOn ? "Mute sounds" : "Unmute sounds"}>
         {soundOn ? "🔊" : "🔇"}
       </button>
+      {confirmLeave ? (
+        <>
+          <button type="button" className="ingame-leave-confirm" onClick={leaveRoom}>Leave?</button>
+          <button type="button" className="ingame-leave-cancel" onClick={() => setConfirmLeave(false)}>✕</button>
+        </>
+      ) : (
+        <button type="button" className="ingame-leave-btn" onClick={() => setConfirmLeave(true)} title="Leave room">⬅</button>
+      )}
     </div>
   );
 }
@@ -103,7 +112,7 @@ function GameRouter() {
     if (id === "daily")    setMode("daily");
     if (id === "multi")    setMode("multi");
     if (id === "practice") setMode("practice");
-    if (id === "archive")  setMode(PRO_ENABLED ? "archive" : "daily");
+    if (id === "archive")  setMode("archive");
     if (id === "profile")  setMode("profile");
   }
 
@@ -125,7 +134,7 @@ function GameRouter() {
         <DailyScreen
           onMulti={() => setMode("multi")}
           onPractice={() => setMode("practice")}
-          onArchive={PRO_ENABLED ? () => setMode("archive") : undefined}
+          onArchive={() => setMode("archive")}
           onMenuOpen={() => setMenuOpen(true)}
         />
       )}

@@ -236,11 +236,6 @@ export default function HomeScreen({ onBack }) {
 
   return (
     <div className="screen home-screen">
-      <div className="home-deco" aria-hidden="true">
-        <span className="deco-blob blob-1" />
-        <span className="deco-blob blob-2" />
-      </div>
-
       {onBack && (
         <button type="button" className="back-btn" style={{ alignSelf: "flex-start", margin: "0 0 4px" }} onClick={onBack}>
           ← Daily Challenge

@@ -4272,6 +4272,52 @@ input, textarea, select {
 .sound-toggle-btn:hover { background: rgba(255,255,255,0.06); color: var(--text); }
 .sound-toggle-btn.muted { opacity: 0.55; }
 
+.ingame-leave-btn {
+  margin-left: auto;
+  background: none;
+  border: none;
+  color: var(--text2);
+  font-size: 1rem;
+  padding: 4px 8px;
+  border-radius: 6px;
+  cursor: pointer;
+  transition: background 0.15s, color 0.15s;
+}
+.ingame-leave-btn:hover { background: rgba(248,113,113,0.15); color: #f87171; }
+.ingame-leave-confirm {
+  margin-left: auto;
+  background: rgba(248,113,113,0.2);
+  border: 1px solid rgba(248,113,113,0.4);
+  color: #f87171;
+  font-size: 0.75rem;
+  font-weight: 700;
+  padding: 3px 10px;
+  border-radius: 6px;
+  cursor: pointer;
+}
+.ingame-leave-cancel {
+  background: none;
+  border: none;
+  color: var(--text2);
+  font-size: 0.85rem;
+  padding: 3px 6px;
+  cursor: pointer;
+  border-radius: 4px;
+}
+
+.btn-leave-room {
+  background: none;
+  border: none;
+  color: var(--text2);
+  font-size: 0.85rem;
+  padding: 8px 0;
+  cursor: pointer;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+  align-self: center;
+}
+.btn-leave-room:hover { color: #f87171; }
+
 /* ═══════════════════════════════════════════════════════════════
    RENAME IN LOBBY
    ═══════════════════════════════════════════════════════════════ */

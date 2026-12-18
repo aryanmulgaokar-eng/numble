@@ -4,7 +4,7 @@ const MERCH_URL = "https://numble.myshopify.com";
 
 const NAV_TILES = [
   { id: "daily",    icon: "🚀", label: "DAILY LAUNCH",  primary: true },
-  { id: "practice", icon: "∞",  label: "UNLIMITED" },
+  { id: "practice", icon: "∞",  label: "PRACTICE" },
   { id: "multi",    icon: "🎮", label: "MULTIPLAYER" },
   { id: "archive",  icon: "↺",  label: "ARCHIVE" },
   { id: "packs",    icon: "⊞",  label: "THEMED PACKS",  disabled: true },
@@ -44,7 +44,7 @@ export default function NavMenu({ currentMode, onNavigate, onClose }) {
         )}
 
         {/* Tile grid */}
-        <div className="nav-section-label">DIVE IN</div>
+        <div className="nav-section-label">LAUNCH PAD</div>
         <div className="nav-tile-grid">
           {NAV_TILES.map(tile => (
             <button

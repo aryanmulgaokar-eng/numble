@@ -925,6 +925,23 @@ module.exports = function registerSocketHandlers(io) {
       broadcastRoomUpdate(room);
     });
 
+    socket.on("leave_room", () => {
+      const room = getMyRoom();
+      if (!room) return;
+      const specIdx = (room.spectators || []).findIndex(s => s.id === socket.id);
+      if (specIdx !== -1) {
+        room.spectators.splice(specIdx, 1);
+        broadcastRoomUpdate(room);
+        return;
+      }
+      room.players = room.players.filter(p => p.id !== socket.id);
+      if (room.players.length === 0) { clearTimeout(room.phaseTimer); deleteRoom(room.code); return; }
+      if (room.hostId === socket.id) room.hostId = room.players[0].id;
+      socket.leave(room.code);
+      delete socket.data.roomCode;
+      broadcastRoomUpdate(room);
+    });
+
     socket.on("disconnect", () => {
       const room = getMyRoom();
       if (!room) return;

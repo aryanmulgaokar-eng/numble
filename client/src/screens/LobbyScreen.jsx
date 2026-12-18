@@ -54,7 +54,7 @@ function SettingsRow({ label, hint, children }) {
 }
 
 export default function LobbyScreen() {
-  const { room, selfId, setRounds, setGameMode, setPublic, setSettings, setSpectator, kickPlayer, renameSelf, startGame, error } = useGame();
+  const { room, selfId, setRounds, setGameMode, setPublic, setSettings, setSpectator, kickPlayer, renameSelf, startGame, leaveRoom, error } = useGame();
   const isHost = selfId === room.hostId;
   const [copied, setCopied] = useState(false);
   const [settingsOpen, setSettingsOpen] = useState(true);
@@ -112,7 +112,7 @@ export default function LobbyScreen() {
       {error && <div className="error-banner">{error}</div>}
 
       <div className="card">
-        <h2 className="card-title">Players ({room.players.length}{s.maxPlayers && s.maxPlayers < 20 ? `/${s.maxPlayers}` : ""})</h2>
+        <h2 className="card-title">Players ({room.players.length}/{s.maxPlayers ?? 16})</h2>
         <ul className="player-list">
           {room.players.map((p) => {
             const isSelf = p.id === selfId;
@@ -237,8 +237,8 @@ export default function LobbyScreen() {
               {/* Max players — always shown */}
               <SettingsRow label="Max players" hint="caps room capacity">
                 <PillRow
-                  options={[4, 6, 8, 12, 16, 20]}
-                  value={s.maxPlayers ?? 20}
+                  options={[4, 6, 8, 12, 16]}
+                  value={s.maxPlayers ?? 16}
                   onChange={v => update("maxPlayers", v)}
                 />
               </SettingsRow>
@@ -386,6 +386,10 @@ export default function LobbyScreen() {
           <p className="waiting-hint">Waiting for the host to start the game…</p>
         </>
       )}
+
+      <button type="button" className="btn-leave-room" onClick={leaveRoom}>
+        ← Leave room
+      </button>
     </div>
   );
 }

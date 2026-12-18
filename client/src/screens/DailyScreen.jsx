@@ -179,7 +179,7 @@ function BellCurve({ distribution, myScore }) {
   const maxCount = Math.max(...counts, 1);
   const myBucket = Math.min(BUCKETS-1, Math.floor(myScore/bucketSize));
   const total = distribution?.length ?? 0;
-  const percentile = total > 0 ? Math.round((distribution.filter(s => s < myScore).length / total) * 100) : null;
+  const percentile = total >= 5 ? Math.round((distribution.filter(s => s < myScore).length / total) * 100) : null;
   const W = 280, H = 120, PAD = 8;
   const barW = (W - PAD*2) / BUCKETS - 2;
 
@@ -211,16 +211,20 @@ function BellCurve({ distribution, myScore }) {
               return <text key={val} x={x} y={H+16} textAnchor="middle" fontSize="10" fill="var(--text2)">{val}</text>;
             })}
           </svg>
-          {percentile !== null && (
+          {percentile !== null ? (
             <div className="bell-percentile">
-              BETTER THAN <strong>{percentile}%</strong> OF TODAY'S PLAYERS
+              BETTER THAN <strong>{percentile}%</strong> OF TODAY'S {total} PLAYERS
             </div>
-          )}
+          ) : total > 0 ? (
+            <div className="bell-percentile" style={{ opacity: 0.6 }}>
+              {total} player{total !== 1 ? "s" : ""} so far — rankings unlock at 5
+            </div>
+          ) : null}
         </>
       ) : (
         <div className="bell-percentile">Be the first to play today!</div>
       )}
-      <div className="next-dive-countdown">NEXT DIVE IN <strong>{countdown}</strong></div>
+      <div className="next-dive-countdown">NEXT MISSION IN <strong>{countdown}</strong></div>
     </div>
   );
 }
@@ -556,7 +560,7 @@ function ResultsView({ results, distribution, stats, newAchievements, leaderboar
         <div className="social-card-icon">𝕏</div>
         <div className="social-card-body">
           <div className="social-card-title">FOLLOW NUMBLE</div>
-          <p className="social-card-sub">Keep up with Numble between dives.</p>
+          <p className="social-card-sub">Keep up with Numble between missions.</p>
         </div>
         <button type="button" className="btn-social-follow" onClick={handleTwitter}>FOLLOW ↗</button>
       </div>
@@ -612,7 +616,7 @@ function ResultsView({ results, distribution, stats, newAchievements, leaderboar
 
       {/* Rating */}
       <div className="dive-rating-wrap">
-        <div className="dive-rating-label">HOW WAS THAT DIVE? &nbsp;1 = MEH &nbsp;·&nbsp; 5 = GREAT</div>
+        <div className="dive-rating-label">HOW WAS THAT MISSION? &nbsp;1 = MEH &nbsp;·&nbsp; 5 = GREAT</div>
         <div className="dive-rating-buttons">
           {[1,2,3,4,5].map(n => (
             <button key={n} type="button"

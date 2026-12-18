@@ -87,6 +87,12 @@ export function GameProvider({ children }) {
     kickPlayer: (playerId) => socket.emit("kick_player", { playerId }),
     renameSelf: (name) => socket.emit("rename", { name }),
     startGame: () => socket.emit("start_game"),
+    leaveRoom: () => {
+      credRef.current = null;
+      roomCodeRef.current = null;
+      socket.emit("leave_room");
+      setRoom(null);
+    },
     submitAnswer: (answer) => socket.emit("submit_answer", { answer }),
     signalBombTyping: (draft) => socket.emit("bomb_typing", { draft }),
     submitChainAnswer: (answer, hl) => socket.emit("submit_answer", { answer, hl }),

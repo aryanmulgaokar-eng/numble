@@ -134,6 +134,11 @@ export default function ChainScreen() {
           <span className="eliminated-icon">💀</span>
           <p>You were eliminated — watching</p>
         </div>
+      ) : !hasPrevious && !isChainHolder ? (
+        <div className="watching-state">
+          <p className="watching-hint">⏳ Waiting for {chainHolderPlayer?.name} to answer…</p>
+          <p className="watching-sub">First round — no prediction yet. Predictions start next round!</p>
+        </div>
       ) : alreadySubmitted ? (
         <div className="submitted-state">
           <div className="submitted-icon">✓</div>

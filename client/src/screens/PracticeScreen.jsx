@@ -49,7 +49,7 @@ export default function PracticeScreen({ onBack }) {
   function handleSubmit(e) {
     e.preventDefault();
     const num = Number(draft.replace(/,/g, ""));
-    if (!isFinite(num) || num < 0 || draft.trim() === "") return;
+    if (!isFinite(num) || draft.trim() === "" || draft.trim() === "-") return;
     const pts = scorePts(num, question.answer);
     setLastResult({ guess: num, pts });
     setHistory(h => [...h, { pts }]);
@@ -120,7 +120,7 @@ export default function PracticeScreen({ onBack }) {
               />
             </label>
             <button type="submit" className="btn-primary btn-large"
-              disabled={draft.trim() === "" || !isFinite(Number(draft))}>
+              disabled={draft.trim() === "" || draft.trim() === "-" || !isFinite(Number(draft.replace(/,/g, "")))}>
               Check answer →
             </button>
           </form>

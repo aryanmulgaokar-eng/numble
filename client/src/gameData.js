@@ -169,5 +169,5 @@ export function buildShareText(date, totalScore, breakdown) {
     if (b.pts > 0)   return "🟠";
     return "🔴";
   }).join("");
-  return `Numble 🚀 ${date}\nMission ${totalScore}/700\n\n${dots}\n\nnumble.onrender.com`;
+  return `Numble 🚀 ${date}\nMission ${totalScore}/700\n\n${dots}\n\n${typeof window !== "undefined" ? window.location.hostname : "numble-fm44.onrender.com"}`;
 }

@@ -45,7 +45,13 @@ export function GameProvider({ children }) {
         try { localStorage.setItem("numble_room_code", data.code); } catch {}
       }
     }
-    function onError(msg) { setError(msg); }
+    function onError(msg) {
+      setError(msg);
+      if (typeof msg === "string" && msg.toLowerCase().includes("room not found")) {
+        roomCodeRef.current = null;
+        clearSavedRoom();
+      }
+    }
     function onKicked() {
       setRoom(null);
       credRef.current = null;
@@ -101,12 +107,12 @@ export function GameProvider({ children }) {
     clearError: () => setError(null),
     createRoom: (playerName, emoji) => {
       credRef.current = { playerName, emoji };
-      try { localStorage.setItem("numble_emoji", emoji); } catch {}
+      try { localStorage.setItem("numble_emoji", emoji); localStorage.setItem("numble_name", playerName); } catch {}
       socket.emit("create_room", { playerName, emoji });
     },
     joinRoom: (roomCode, playerName, emoji) => {
       credRef.current = { playerName, emoji };
-      try { localStorage.setItem("numble_emoji", emoji); } catch {}
+      try { localStorage.setItem("numble_emoji", emoji); localStorage.setItem("numble_name", playerName); } catch {}
       socket.emit("join_room", { roomCode, playerName, emoji });
     },
     setRounds: (n) => socket.emit("set_rounds", { totalRounds: n }),

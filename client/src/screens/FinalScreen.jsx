@@ -28,8 +28,10 @@ function ScoreCounter({ score, delay = 0 }) {
   return <>{val}</>;
 }
 
-function medal(i) {
-  return ["🥇", "🥈", "🥉"][i] ?? "";
+function getRankDisplay(sorted, idx) {
+  const myScore = sorted[idx].score;
+  const rank = sorted.filter(p => p.score > myScore).length + 1;
+  return ["🥇", "🥈", "🥉"][rank - 1] || `#${rank}`;
 }
 
 export default function FinalScreen({ onHome }) {
@@ -138,9 +140,10 @@ export default function FinalScreen({ onHome }) {
         <ul className="final-list">
           {sorted.map((p, i) => {
             const isSelf = p.id === selfId;
+            const rank1 = sorted.filter(q => q.score > p.score).length;
             return (
-              <li key={p.id} className={`final-row${isSelf ? " final-self" : ""}${i === 0 ? " winner" : ""}`}>
-                <span className="final-medal">{medal(i) || `#${i + 1}`}</span>
+              <li key={p.id} className={`final-row${isSelf ? " final-self" : ""}${rank1 === 0 ? " winner" : ""}`}>
+                <span className="final-medal">{getRankDisplay(sorted, i)}</span>
                 <span className="player-emoji" style={{ fontSize: "1.1rem" }}>{p.emoji || "🎯"}</span>
                 <span className="final-name">
                   {p.name}{isSelf ? " (you)" : ""}
@@ -168,6 +171,7 @@ export default function FinalScreen({ onHome }) {
                   <li key={i} className={`session-record-row${isSelf ? " sr-self" : ""}`}>
                     <span className="sr-name">{r.name}{isSelf ? " (you)" : ""}</span>
                     <span className="sr-wins">🏆 {r.wins}W</span>
+                    {(r.draws || 0) > 0 && <span className="sr-draws">🤝 {r.draws}D</span>}
                     <span className="sr-losses">💀 {r.losses}L</span>
                     <span className="sr-games">{r.games} games</span>
                   </li>

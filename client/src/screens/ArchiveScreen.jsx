@@ -83,6 +83,7 @@ export default function ArchiveScreen({ onBack }) {
   const timerRef = useRef(null);
   const inputRef = useRef(null);
   const answersRef = useRef(Array(7).fill(null));
+  const draftRef = useRef("");
 
   async function selectDate(date) {
     setSelectedDate(date);
@@ -118,6 +119,7 @@ export default function ArchiveScreen({ onBack }) {
     if (phase !== "playing") return;
     setTimeLeft(QUESTION_TIME);
     setDraft("");
+    draftRef.current = "";
     if (inputRef.current) setTimeout(() => inputRef.current?.focus(), 50);
 
     timerRef.current = setInterval(() => {
@@ -125,7 +127,9 @@ export default function ArchiveScreen({ onBack }) {
         if (t <= 4 && t > 1) playUrgent();
         if (t <= 1) {
           clearInterval(timerRef.current);
-          advanceQuestion(null);
+          const d = draftRef.current.trim();
+          const num = Number(d.replace(/,/g, ""));
+          advanceQuestion(d !== "" && d !== "-" && isFinite(num) ? num : null);
           return 0;
         }
         return t - 1;
@@ -288,7 +292,7 @@ export default function ArchiveScreen({ onBack }) {
             type="number"
             inputMode="decimal"
             value={draft}
-            onChange={e => setDraft(e.target.value)}
+            onChange={e => { setDraft(e.target.value); draftRef.current = e.target.value; }}
             placeholder="Enter a number…"
             min="0"
             step="any"

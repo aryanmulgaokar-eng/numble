@@ -164,7 +164,7 @@ module.exports = function registerSocketHandlers(io) {
 
   // Transfer all id-keyed room state from oldId to newId (reconnection)
   function transferPlayerId(room, oldId, newId) {
-    const maps = ["lives","regenProgress","regenSegments","answers","roundScores","bombSurvived","chainHLChoices"];
+    const maps = ["lives","regenProgress","regenSegments","answers","roundScores","bombSurvived","chainHLChoices","sessionRecord"];
     for (const key of maps) {
       if (room[key] && oldId in room[key]) { room[key][newId] = room[key][oldId]; delete room[key][oldId]; }
     }
@@ -220,23 +220,38 @@ module.exports = function registerSocketHandlers(io) {
     // ── Update session record ──────────────────────────────────────────────
     if (!room.sessionRecord) room.sessionRecord = {};
     const activeFinal = room.players.filter(p => !(room.eliminated || []).includes(p.id) && !p.disconnected);
-    const sorted = [...activeFinal].sort((a, b) => (b.score || 0) - (a.score || 0));
-    const topScore = sorted[0]?.score ?? 0;
-    // For life modes (bomb/reaction/chain), last survivor wins; use activeFinal
-    // For standard, highest score wins (ties share the win)
-    const isLifeMode = room.gameMode && room.gameMode !== "standard";
-    for (const p of room.players) {
-      if (!room.sessionRecord[p.id]) room.sessionRecord[p.id] = { name: p.name, wins: 0, losses: 0, games: 0 };
-      room.sessionRecord[p.id].name = p.name; // keep name current
-      room.sessionRecord[p.id].games += 1;
-      const isElimOrDisc = (room.eliminated || []).includes(p.id) || p.disconnected;
-      let won = false;
-      if (isLifeMode) {
-        won = !isElimOrDisc && activeFinal.length <= 1;
+    const isLifeMode = !!(room.gameMode && room.gameMode !== "standard");
+
+    let winnerIds = new Set();
+    let isDraw = false;
+
+    if (isLifeMode) {
+      if (activeFinal.length === 0) {
+        isDraw = true;
+      } else if (activeFinal.length === 1) {
+        winnerIds.add(activeFinal[0].id);
       } else {
-        won = !isElimOrDisc && (p.score || 0) >= topScore && topScore > 0;
+        // Multiple survivors (rounds exhausted): highest scorer wins; tie → draw
+        const topSurvivorScore = Math.max(...activeFinal.map(p => p.score || 0));
+        const tied = activeFinal.filter(p => (p.score || 0) >= topSurvivorScore);
+        if (topSurvivorScore === 0 || tied.length > 1) isDraw = true;
+        else winnerIds.add(tied[0].id);
       }
-      if (won) room.sessionRecord[p.id].wins += 1;
+    } else {
+      const topScore = Math.max(0, ...room.players.filter(p => !p.disconnected).map(p => p.score || 0));
+      if (topScore === 0) {
+        isDraw = true;
+      } else {
+        room.players.filter(p => !p.disconnected && (p.score || 0) >= topScore).forEach(p => winnerIds.add(p.id));
+      }
+    }
+
+    for (const p of room.players) {
+      if (!room.sessionRecord[p.id]) room.sessionRecord[p.id] = { name: p.name, wins: 0, losses: 0, draws: 0, games: 0 };
+      room.sessionRecord[p.id].name = p.name;
+      room.sessionRecord[p.id].games += 1;
+      if (isDraw) room.sessionRecord[p.id].draws = (room.sessionRecord[p.id].draws || 0) + 1;
+      else if (winnerIds.has(p.id)) room.sessionRecord[p.id].wins += 1;
       else room.sessionRecord[p.id].losses += 1;
     }
     broadcastRoomUpdate(room);
@@ -957,12 +972,24 @@ module.exports = function registerSocketHandlers(io) {
       const player = room.players.find(p => p.id === socket.id);
       if (!player) return;
 
-      // ── Lobby disconnect: remove immediately ──
+      // ── Lobby disconnect: short grace period to allow page-refresh reconnect ──
       if (room.phase === PHASES.LOBBY) {
-        room.players = room.players.filter(p => p.id !== socket.id);
-        if (room.players.length === 0) { io.to(room.code).emit("room_closed"); clearTimeout(room.phaseTimer); deleteRoom(room.code); return; }
-        if (room.hostId === socket.id) room.hostId = room.players[0].id;
+        player.disconnected = true;
+        if (room.hostId === socket.id) {
+          const next = room.players.find(p => p.id !== socket.id && !p.disconnected);
+          if (next) room.hostId = next.id;
+        }
         broadcastRoomUpdate(room);
+        player.disconnectTimer = setTimeout(() => {
+          const r = getRoom(room.code);
+          if (!r) return;
+          const p2 = r.players.find(pl => pl.id === socket.id && pl.disconnected);
+          if (!p2) return; // already reconnected
+          r.players = r.players.filter(pl => pl.id !== socket.id);
+          if (r.players.length === 0) { io.to(r.code).emit("room_closed"); clearTimeout(r.phaseTimer); deleteRoom(r.code); return; }
+          if (r.hostId === socket.id) r.hostId = r.players.find(pl => !pl.disconnected)?.id ?? r.players[0]?.id;
+          broadcastRoomUpdate(r);
+        }, 3000);
         return;
       }
 

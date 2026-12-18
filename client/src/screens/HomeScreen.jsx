@@ -303,7 +303,7 @@ export default function HomeScreen({ onBack }) {
               Your name
               <input
                 value={name}
-                onChange={(e) => setName(e.target.value)}
+                onChange={(e) => { setName(e.target.value); clearError(); }}
                 maxLength={20}
                 placeholder="e.g. Jamie"
                 autoFocus
@@ -321,7 +321,7 @@ export default function HomeScreen({ onBack }) {
               Your name
               <input
                 value={name}
-                onChange={(e) => setName(e.target.value)}
+                onChange={(e) => { setName(e.target.value); clearError(); }}
                 maxLength={20}
                 placeholder="e.g. Jamie"
                 autoFocus
@@ -331,7 +331,7 @@ export default function HomeScreen({ onBack }) {
               Room code
               <input
                 value={code}
-                onChange={(e) => setCode(e.target.value.toUpperCase())}
+                onChange={(e) => { setCode(e.target.value.toUpperCase()); clearError(); }}
                 maxLength={5}
                 placeholder="e.g. AB3KX"
               />
@@ -344,20 +344,18 @@ export default function HomeScreen({ onBack }) {
 
         {tab === "public" && (
           <>
-            {!name.trim() && (
-              <div className="pub-name-prompt">
-                <label className="field-label">
-                  Your name (required to join)
-                  <input
-                    value={name}
-                    onChange={(e) => setName(e.target.value)}
-                    maxLength={20}
-                    placeholder="e.g. Jamie"
-                    autoFocus
-                  />
-                </label>
-              </div>
-            )}
+            <div className="pub-name-prompt">
+              <label className="field-label">
+                Your name
+                <input
+                  value={name}
+                  onChange={(e) => { setName(e.target.value); clearError(); }}
+                  maxLength={20}
+                  placeholder="e.g. Jamie"
+                  autoFocus={!name.trim()}
+                />
+              </label>
+            </div>
             <PublicLobbies name={name} avatar={avatar} onJoin={handlePublicJoin} />
           </>
         )}

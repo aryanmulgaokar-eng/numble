@@ -24,7 +24,9 @@ export default function ChainRevealScreen() {
   const prevAnswer = room.chainRevealPrevAnswer;
   const prevUnit = room.chainRevealPrevUnit;
   const isBaselineRound = prevAnswer === null || prevAnswer === undefined;
+  const isChainHolder = room.chainHolder === selfId;
   const wasZapped = (room.zappedPlayers || []).includes(selfId);
+  const showPersonalFeedback = !isBaselineRound || isChainHolder;
   const maxLives = room.settings?.startLives ?? 3;
   const threshold = room.settings?.regenThreshold ?? 150;
 
@@ -68,7 +70,7 @@ export default function ChainRevealScreen() {
         <span className="mode-badge">🔗 Cosmic Chain</span>
       </div>
 
-      <MyScoreBanner pts={myPts} zapped={wasZapped} />
+      {showPersonalFeedback && <MyScoreBanner pts={myPts} zapped={wasZapped} />}
 
       <div className="answer-reveal-card">
         <p className="reveal-question">{question}</p>

@@ -249,6 +249,12 @@ function AltitudeMeter({ breakdown }) {
   const pct = Math.min(1, totalPts / MAX_SCORE);
   const rocketY = TOP + barH - pct * barH;
 
+  const [launched, setLaunched] = useState(false);
+  useEffect(() => {
+    const t = setTimeout(() => setLaunched(true), 150);
+    return () => clearTimeout(t);
+  }, []);
+
   // Random star positions (deterministic from breakdown hash)
   const stars = breakdown.flatMap((b, i) => [
     { x: 15 + (i * 41 + 7) % (BAR_X - 30), y: 10 + (b.pts * 7 + i * 31) % (H - 20), r: ((i + b.pts) % 2 === 0) ? 1.2 : 0.8 },
@@ -302,8 +308,13 @@ function AltitudeMeter({ breakdown }) {
               fontSize="8" fill="#4a4a7a">{z.label}</text>
           );
         })}
-        {/* Rocket at score position */}
-        <text x={BAR_X + BAR_W / 2} y={rocketY - 2} textAnchor="middle" fontSize="18">🚀</text>
+        {/* Rocket at score position — animates up from bottom on mount */}
+        <g style={{
+          transform: `translateY(${launched ? 0 : pct * barH}px)`,
+          transition: launched ? "transform 1.5s cubic-bezier(0.3, 0, 0.1, 1)" : "none",
+        }}>
+          <text x={BAR_X + BAR_W / 2} y={rocketY - 2} textAnchor="middle" fontSize="18">🚀</text>
+        </g>
         {/* Q answers as orbit dots */}
         {breakdown.map((b, i) => {
           const qX = 18 + i * 36;
@@ -916,31 +927,10 @@ export default function DailyScreen({ onMulti, onArchive, onPractice, onMenuOpen
               ) : (
                 <span className="intro-tab-disabled">ARCHIVE 📡</span>
               )}
-              <span className="intro-tab-disabled">THEMED PACKS</span>
               {onPractice && (
-                <button type="button" className="intro-tab-btn" onClick={onPractice}>UNLIMITED ∞</button>
+                <button type="button" className="intro-tab-btn" onClick={onPractice}>PRACTICE ∞</button>
               )}
             </div>
-          </div>
-
-          {/* Social + shop strip */}
-          <div className="intro-social-strip">
-            <a
-              href="https://twitter.com/intent/follow?screen_name=numblehq"
-              target="_blank"
-              rel="noopener noreferrer"
-              className="intro-social-btn"
-            >
-              𝕏 Follow Numble
-            </a>
-            <a
-              href={MERCH_URL}
-              target="_blank"
-              rel="noopener noreferrer"
-              className="intro-social-btn intro-shop-btn"
-            >
-              🎽 Shop
-            </a>
           </div>
         </div>
       </div>

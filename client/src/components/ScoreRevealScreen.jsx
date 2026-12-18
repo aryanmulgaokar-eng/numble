@@ -33,6 +33,12 @@ export default function ScoreRevealScreen({ pts, zapped = false, onContinue, isL
       {/* Pulsing glow ring behind emoji */}
       <div className="sr-glow" style={{ background: `radial-gradient(circle, ${tier.color}30 0%, transparent 70%)` }} />
 
+      <div
+        className="sr-launch-rocket"
+        style={{ "--launch-h": `${(pts / 100) * 70 + 20}px` }}
+        aria-hidden="true"
+      >🚀</div>
+
       <div className="sr-emoji">{tier.emoji}</div>
       <div className="sr-phrase" style={{ color: tier.color }}>{tier.phrase}</div>
       <div className="sr-pts" style={{ color: tier.color }}>

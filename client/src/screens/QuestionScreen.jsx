@@ -20,7 +20,7 @@ function formatNumber(n) {
 }
 
 export default function QuestionScreen() {
-  const { room, selfId, submitAnswer } = useGame();
+  const { room, selfId, submitAnswer, connected } = useGame();
   const [draft, setDraft] = useState("");
   const [submitted, setSubmitted] = useState(false);
   const inputRef = useRef(null);
@@ -114,6 +114,15 @@ export default function QuestionScreen() {
         {submittedCount}/{tallyGroup.length} answered
       </div>
 
+      {!connected && (
+        <div className="reconnect-overlay" role="alert">
+          <div className="reconnect-overlay-inner">
+            <span className="reconnect-spinner-lg" />
+            <p>Reconnecting…</p>
+          </div>
+        </div>
+      )}
+
       {isEliminated ? (
         <div className="eliminated-watch">
           <span className="eliminated-icon">💀</span>
@@ -160,10 +169,16 @@ export default function QuestionScreen() {
               autoFocus
             />
           </label>
+          {draft.trim() !== "" && draft.trim() !== "-" && !isFinite(Number(draft)) && (
+            <p className="input-error-hint" role="alert">Please enter a valid number</p>
+          )}
+          {msLeft === 0 && !alreadySubmitted && (
+            <p className="timeout-message" role="alert">⏰ Time's up — no answer recorded</p>
+          )}
           <button
             type="submit"
             className="btn-primary btn-large"
-            disabled={draft.trim() === "" || draft.trim() === "-" || !isFinite(Number(draft))}
+            disabled={msLeft === 0 || draft.trim() === "" || draft.trim() === "-" || !isFinite(Number(draft))}
           >
             Lock in answer →
           </button>

@@ -1621,6 +1621,72 @@ ul { list-style: none; }
   .intro-title { font-size: 40px; letter-spacing: 4px; }
 }
 
+/* ── Mobile hardening pass ────────────────────────────────────── */
+
+/* Prevent long player names from blowing out result rows */
+.result-name {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  max-width: 160px;
+}
+@media (max-width: 400px) {
+  .result-name { max-width: 110px; }
+}
+
+/* Breakdown answers wrap on narrow screens */
+.breakdown-answers { flex-wrap: wrap; }
+
+/* Stack share buttons on small phones */
+@media (max-width: 400px) {
+  .krillion-share-row {
+    grid-template-columns: 1fr;
+  }
+}
+
+/* Tighten in-game header on small screens */
+@media (max-width: 400px) {
+  .ingame-code-bar { gap: 6px; padding: 5px 10px; }
+  .ingame-code-label { display: none; }
+  .ingame-code-value { font-size: 0.82rem; }
+}
+
+/* Number-line: clip labels that escape the box on tiny screens */
+.number-line-wrap { overflow: hidden; }
+
+/* Touch targets — ensure key action buttons are at least 44px tall */
+.btn-primary.btn-large { min-height: 44px; }
+.skip-btn, .btn-leave-room { min-height: 40px; }
+
+/* Lobby settings don't overflow on small screens */
+@media (max-width: 400px) {
+  .settings-row { flex-wrap: wrap; }
+  .pill-row { flex-wrap: wrap; }
+}
+
+/* ── Error boundary screen ─────────────────────────────────────── */
+.error-boundary-screen {
+  min-height: 100dvh;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 24px;
+}
+.error-boundary-card {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 12px;
+  text-align: center;
+  max-width: 320px;
+  padding: 32px 24px;
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: 18px;
+}
+.error-boundary-icon { font-size: 3rem; }
+.error-boundary-title { font-size: 1.3rem; font-weight: 700; margin: 0; }
+.error-boundary-sub { font-size: 0.9rem; color: var(--text2); margin: 0; line-height: 1.5; }
+
 /* ── Pro nav buttons ── */
 .daily-nav-actions {
   display: flex;

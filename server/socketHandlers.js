@@ -800,7 +800,7 @@ module.exports = function registerSocketHandlers(io) {
 
       if (room.phase === PHASES.QUESTION) {
         const num = Number(answer);
-        if (!isFinite(num) || num < 0) return;
+        if (!isFinite(num)) return;
         player.submitted = true;
         room.answers[socket.id] = num;
         broadcastRoomUpdate(room);
@@ -811,7 +811,7 @@ module.exports = function registerSocketHandlers(io) {
         if (socket.id !== room.bombHolder) return;
         if (room.bombSurvived?.[socket.id]) return;
         const num = Number(answer);
-        if (!isFinite(num) || num < 0) return;
+        if (!isFinite(num)) return;
 
         room.bombTyping = (room.bombTyping || []).filter(id => id !== socket.id);
         const pts = calculateScore(num, room.correctAnswer);
@@ -833,7 +833,7 @@ module.exports = function registerSocketHandlers(io) {
       } else if (room.phase === PHASES.REACT_QUESTION) {
         if (room.eliminated.includes(socket.id)) return;
         const num = Number(answer);
-        if (!isFinite(num) || num < 0) return;
+        if (!isFinite(num)) return;
         player.submitted = true;
         room.answers[socket.id] = num;
         broadcastRoomUpdate(room);
@@ -845,7 +845,7 @@ module.exports = function registerSocketHandlers(io) {
 
         if (socket.id === room.chainHolder) {
           const num = Number(answer);
-          if (!isFinite(num) || num < 0) return;
+          if (!isFinite(num)) return;
           room.answers[socket.id] = num;
           if (hl === "H" || hl === "L") room.chainHLChoices[socket.id] = hl;
         } else {

@@ -1,4 +1,4 @@
-import { useState, useEffect } from "react";
+import { useState, useEffect, Component } from "react";
 import { GameProvider, useGame } from "./GameContext";
 import HomeScreen from "./screens/HomeScreen";
 import DailyScreen from "./screens/DailyScreen";
@@ -20,6 +20,28 @@ import { isSoundOn, setSoundOn } from "./sounds";
 
 // ── Feature flag: flip to true when launching Pro tier ($4.99/mo) ────────────
 const PRO_ENABLED = false;
+
+class ErrorBoundary extends Component {
+  constructor(props) {
+    super(props);
+    this.state = { crashed: false };
+  }
+  static getDerivedStateFromError() { return { crashed: true }; }
+  componentDidCatch(err, info) { console.error("Numble crash:", err, info?.componentStack); }
+  render() {
+    if (!this.state.crashed) return this.props.children;
+    return (
+      <div className="error-boundary-screen">
+        <div className="error-boundary-card">
+          <div className="error-boundary-icon">🚀</div>
+          <h2 className="error-boundary-title">Something went wrong</h2>
+          <p className="error-boundary-sub">Houston, we have a problem. Try refreshing the page.</p>
+          <button className="btn-primary" onClick={() => window.location.reload()}>Reload</button>
+        </div>
+      </div>
+    );
+  }
+}
 
 function ReconnectingToast() {
   const { connected } = useGame();
@@ -144,10 +166,12 @@ function GameRouter() {
 
 export default function App() {
   return (
-    <GameProvider>
-      <SpaceBackground />
-      <ReconnectingToast />
-      <GameRouter />
-    </GameProvider>
+    <ErrorBoundary>
+      <GameProvider>
+        <SpaceBackground />
+        <ReconnectingToast />
+        <GameRouter />
+      </GameProvider>
+    </ErrorBoundary>
   );
 }

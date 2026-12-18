@@ -124,7 +124,10 @@ function InGameHeader() {
 
 function GameRouter() {
   const { room } = useGame();
-  const [mode, setMode] = useState("daily");
+  const [mode, setMode] = useState(() => {
+    const params = new URLSearchParams(window.location.search);
+    return params.get("room") ? "multi" : "daily";
+  });
   const [menuOpen, setMenuOpen] = useState(false);
 
   if (room) {

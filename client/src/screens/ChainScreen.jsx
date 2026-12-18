@@ -32,6 +32,7 @@ export default function ChainScreen() {
   const pct = room.phaseDeadline && room.phaseDuration ? Math.min(1, msLeft / room.phaseDuration) : 1;
 
   const isChainHolder = room.isChainHolder;
+  const isSpectator = room.isSpectator;
   const chainHolderPlayer = room.players.find(p => p.id === room.chainHolder);
   const myPlayer = room.players.find(p => p.id === selfId);
   const alreadySubmitted = myPlayer?.submitted || submitted;
@@ -123,7 +124,12 @@ export default function ChainScreen() {
         {unit && <p className="unit-hint">Answer in: <strong>{unit}</strong></p>}
       </div>
 
-      {isEliminated ? (
+      {isSpectator ? (
+        <div className="eliminated-watch">
+          <span className="eliminated-icon">👁</span>
+          <p>You're watching — no predictions for spectators</p>
+        </div>
+      ) : isEliminated ? (
         <div className="eliminated-watch">
           <span className="eliminated-icon">💀</span>
           <p>You were eliminated — watching</p>

@@ -35,15 +35,18 @@ function medal(i) {
 export default function FinalScreen({ onHome }) {
   const { room, selfId, playAgain } = useGame();
   const isHost = selfId === room.hostId;
+  const isSpectator = room.isSpectator;
   const [shareState, setShareState] = useState("idle");
   const [confetti, setConfetti] = useState(false);
   const soundFired = useRef(false);
 
   const sorted = [...room.players].sort((a, b) => b.score - a.score);
-  const winner = sorted[0];
-  const myRank = sorted.findIndex((p) => p.id === selfId) + 1;
-  const myScore = room.players.find((p) => p.id === selfId)?.score ?? 0;
-  const iWon = winner?.id === selfId;
+  const topScore = sorted[0]?.score ?? 0;
+  const winners = topScore > 0 ? sorted.filter(p => p.score >= topScore) : [];
+  const isTie = winners.length > 1;
+  const iWon = !isSpectator && winners.some(w => w.id === selfId);
+  const myRank = isSpectator ? null : sorted.findIndex((p) => p.id === selfId) + 1;
+  const myScore = isSpectator ? null : room.players.find((p) => p.id === selfId)?.score ?? 0;
 
   // Session record — only show if more than 1 game has been played
   const rec = room.sessionRecord || {};
@@ -51,13 +54,13 @@ export default function FinalScreen({ onHome }) {
   const showRecord = recEntries.some(r => r.games > 1);
 
   useEffect(() => {
-    if (soundFired.current) return;
+    if (soundFired.current || isSpectator) return;
     soundFired.current = true;
     if (iWon) {
       playVictory();
       setConfetti(true);
       setTimeout(() => setConfetti(false), 5000);
-    } else if (myRank <= 3) {
+    } else if (myRank !== null && myRank <= 3) {
       setTimeout(() => playSuccess(), 200);
     }
   }, []); // eslint-disable-line react-hooks/exhaustive-deps
@@ -68,7 +71,7 @@ export default function FinalScreen({ onHome }) {
       const isSelf = p.id === selfId;
       return `${m} ${p.emoji || ""} ${p.name}${isSelf ? " (me)" : ""} — ${p.score} pts`;
     });
-    const text = `Numble 🎮 · Room ${room.code}\n\n${lines.join("\n")}\n\nnumble.onrender.com`;
+    const text = `Numble 🎮 · Room ${room.code}\n\n${lines.join("\n")}\n\n${window.location.hostname}`;
     if (navigator.share) {
       navigator.share({ text }).catch(() => copyText(text));
       return;
@@ -106,17 +109,27 @@ export default function FinalScreen({ onHome }) {
       <div className="final-header">
         <div className="trophy-icon">🏆</div>
         <h1 className="final-title">Game over!</h1>
-        {winner && (
+        {isSpectator ? (
+          <p className="winner-line">You watched 👁</p>
+        ) : winners.length === 0 ? (
+          <p className="winner-line">No winner this round</p>
+        ) : isTie ? (
           <p className="winner-line">
-            {winner.id === selfId
-              ? "You win! 🎉"
-              : `${winner.emoji || ""} ${winner.name} wins!`}
+            {iWon
+              ? "You tied for first! 🤝"
+              : `${winners.map(w => `${w.emoji || ""}${w.name}`).join(" & ")} tied! 🤝`}
           </p>
-        )}
-        {selfId !== winner?.id && (
-          <p className="your-rank">
-            You finished #{myRank} with {myScore} points
-          </p>
+        ) : (
+          <>
+            <p className="winner-line">
+              {iWon
+                ? "You win! 🎉"
+                : `${winners[0].emoji || ""} ${winners[0].name} wins!`}
+            </p>
+            {!iWon && myRank !== null && (
+              <p className="your-rank">You finished #{myRank} with {myScore} points</p>
+            )}
+          </>
         )}
       </div>
 
@@ -181,6 +194,9 @@ export default function FinalScreen({ onHome }) {
       ) : (
         <p className="waiting-hint">Waiting for host to start a new game…</p>
       )}
+      <button type="button" className="btn-secondary btn-large" onClick={onHome}>
+        ← Return to Daily Challenge
+      </button>
     </div>
   );
 }

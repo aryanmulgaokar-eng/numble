@@ -3,15 +3,30 @@ import { socket } from "./socket";
 
 const GameContext = createContext(null);
 
+function loadSavedSession() {
+  try {
+    const name = localStorage.getItem("numble_name");
+    const emoji = localStorage.getItem("numble_emoji");
+    const code = localStorage.getItem("numble_room_code");
+    if (name && emoji && code) return { creds: { playerName: name, emoji }, code };
+  } catch {}
+  return null;
+}
+
+function clearSavedRoom() {
+  try { localStorage.removeItem("numble_room_code"); } catch {}
+}
+
 export function GameProvider({ children }) {
   const [room, setRoom] = useState(null);
   const [selfId, setSelfId] = useState(socket.id ?? null);
   const [error, setError] = useState(null);
   const [connected, setConnected] = useState(socket.connected);
 
-  // Credentials for reconnection after tab-switch / brief disconnect
-  const credRef = useRef(null);    // { playerName, emoji }
-  const roomCodeRef = useRef(null);
+  // Credentials for reconnection — pre-loaded from localStorage for refresh recovery
+  const savedSession = loadSavedSession();
+  const credRef = useRef(savedSession?.creds ?? null);
+  const roomCodeRef = useRef(savedSession?.code ?? null);
 
   useEffect(() => {
     function onConnect() {
@@ -25,13 +40,17 @@ export function GameProvider({ children }) {
     function onRoomUpdate(data) {
       setRoom(data);
       setError(null);
-      if (data?.code) roomCodeRef.current = data.code;
+      if (data?.code) {
+        roomCodeRef.current = data.code;
+        try { localStorage.setItem("numble_room_code", data.code); } catch {}
+      }
     }
     function onError(msg) { setError(msg); }
     function onKicked() {
       setRoom(null);
       credRef.current = null;
       roomCodeRef.current = null;
+      clearSavedRoom();
       setError("You were removed from the lobby by the host.");
     }
     function onRenameOk({ name }) {
@@ -42,6 +61,7 @@ export function GameProvider({ children }) {
       setRoom(null);
       credRef.current = null;
       roomCodeRef.current = null;
+      clearSavedRoom();
       setError("The host left — game ended.");
     }
 
@@ -81,10 +101,12 @@ export function GameProvider({ children }) {
     clearError: () => setError(null),
     createRoom: (playerName, emoji) => {
       credRef.current = { playerName, emoji };
+      try { localStorage.setItem("numble_emoji", emoji); } catch {}
       socket.emit("create_room", { playerName, emoji });
     },
     joinRoom: (roomCode, playerName, emoji) => {
       credRef.current = { playerName, emoji };
+      try { localStorage.setItem("numble_emoji", emoji); } catch {}
       socket.emit("join_room", { roomCode, playerName, emoji });
     },
     setRounds: (n) => socket.emit("set_rounds", { totalRounds: n }),
@@ -98,6 +120,7 @@ export function GameProvider({ children }) {
     leaveRoom: () => {
       credRef.current = null;
       roomCodeRef.current = null;
+      clearSavedRoom();
       socket.emit("leave_room");
       setRoom(null);
     },

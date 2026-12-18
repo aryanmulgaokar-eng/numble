@@ -899,13 +899,7 @@ module.exports = function registerSocketHandlers(io) {
       room.chainPreviousAnswer = null;
       room.chainRevealPrevAnswer = null;
       room.chainHLChoices = {};
-      // Merge spectators into players for the new game
-      for (const spec of (room.spectators || [])) {
-        if (room.players.length < (room.settings?.maxPlayers ?? 20)) {
-          room.players.push({ id: spec.id, name: spec.name, emoji: spec.emoji, score: 0, submitted: false });
-        }
-      }
-      room.spectators = [];
+      // Spectators stay as spectators; they can join explicitly via set_spectator
       for (const p of room.players) {
         p.score = 0;
         p.submitted = false;

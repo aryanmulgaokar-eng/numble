@@ -236,6 +236,19 @@ ul { list-style: none; }
 .btn-primary:active:not(:disabled) { transform: scale(0.98); }
 .btn-primary:disabled { opacity: 0.4; cursor: default; }
 
+.btn-secondary {
+  width: 100%;
+  padding: 14px;
+  border-radius: 12px;
+  background: transparent;
+  border: 1.5px solid var(--border);
+  color: var(--text2);
+  font-size: 1rem;
+  font-weight: 600;
+  transition: border-color 0.15s, color 0.15s;
+}
+.btn-secondary:hover:not(:disabled) { border-color: var(--accent); color: var(--text); }
+
 .btn-large { padding: 16px; font-size: 1.05rem; }
 
 .btn-copy {

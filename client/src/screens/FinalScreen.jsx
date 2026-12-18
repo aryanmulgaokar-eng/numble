@@ -70,16 +70,29 @@ export default function FinalScreen({ onHome }) {
     });
     const text = `Numble 🎮 · Room ${room.code}\n\n${lines.join("\n")}\n\nnumble.onrender.com`;
     if (navigator.share) {
-      navigator.share({ text }).catch(() => {});
+      navigator.share({ text }).catch(() => copyText(text));
       return;
     }
-    navigator.clipboard?.writeText(text).then(() => {
-      setShareState("copied");
-      setTimeout(() => setShareState("idle"), 2000);
-    }).catch(() => {
-      setShareState("copied");
-      setTimeout(() => setShareState("idle"), 2000);
-    });
+    copyText(text);
+  }
+
+  function copyText(text) {
+    const done = () => { setShareState("copied"); setTimeout(() => setShareState("idle"), 2000); };
+    if (navigator.clipboard?.writeText) {
+      navigator.clipboard.writeText(text).then(done).catch(() => { fallbackCopy(text); done(); });
+    } else {
+      fallbackCopy(text); done();
+    }
+  }
+
+  function fallbackCopy(text) {
+    const ta = document.createElement("textarea");
+    ta.value = text;
+    ta.style.cssText = "position:fixed;top:-9999px;left:-9999px;opacity:0";
+    document.body.appendChild(ta);
+    ta.select();
+    try { document.execCommand("copy"); } catch {}
+    document.body.removeChild(ta);
   }
 
   return (

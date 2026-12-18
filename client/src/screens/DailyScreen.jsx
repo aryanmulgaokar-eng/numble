@@ -401,9 +401,23 @@ function ResultsView({ results, distribution, stats, newAchievements, leaderboar
 
   function handleCopy() {
     const text = buildShareText(todayStr(), totalScore, breakdown);
-    navigator.clipboard?.writeText(text).catch(() => {});
+    if (navigator.clipboard?.writeText) {
+      navigator.clipboard.writeText(text).catch(() => fallbackCopy(text));
+    } else {
+      fallbackCopy(text);
+    }
     setShareState("copied");
     setTimeout(() => setShareState("idle"), 2000);
+  }
+
+  function fallbackCopy(text) {
+    const ta = document.createElement("textarea");
+    ta.value = text;
+    ta.style.cssText = "position:fixed;top:-9999px;left:-9999px;opacity:0";
+    document.body.appendChild(ta);
+    ta.select();
+    try { document.execCommand("copy"); } catch {}
+    document.body.removeChild(ta);
   }
 
   return (
@@ -818,7 +832,7 @@ export default function DailyScreen({ onMulti, onArchive, onPractice, onMenuOpen
   function handleSubmit(e) {
     e.preventDefault();
     const num = Number(draft.replace(/,/g, ""));
-    if (!isFinite(num) || num < 0 || draft.trim() === "") return;
+    if (!isFinite(num) || draft.trim() === "" || draft.trim() === "-") return;
     advanceQuestion(num);
   }
 
@@ -1003,13 +1017,12 @@ export default function DailyScreen({ onMulti, onArchive, onPractice, onMenuOpen
               value={draft}
               onChange={(e) => setDraft(e.target.value)}
               placeholder="Enter a number…"
-              min="0"
               step="any"
             />
           </label>
           <button type="submit" className="btn-primary btn-large"
-            disabled={draft.trim() === "" || !isFinite(Number(draft))}>
-            {qIdx < 6 ? "Next →" : "Submit →"}
+            disabled={draft.trim() === "" || draft.trim() === "-" || !isFinite(Number(draft))}>
+            Lock in answer →
           </button>
         </form>
 

@@ -365,7 +365,7 @@ export default function LobbyScreen() {
               onClick={() => setPublic(!room.isPublic)}
               aria-pressed={room.isPublic}
             >
-              {room.isPublic ? "ON" : "OFF"}
+              {room.isPublic ? "🔒 Make private" : "🌐 Make public"}
             </button>
           </div>
         </div>

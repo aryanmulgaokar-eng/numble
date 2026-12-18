@@ -632,6 +632,13 @@ function ResultsView({ results, distribution, stats, newAchievements, leaderboar
                 <span className="breakdown-guess">
                   You: {b.guess !== null ? `${formatNum(b.guess)}${b.unit ? ` ${b.unit}` : ""}` : "No answer"}
                 </span>
+                {b.guess !== null && b.correct !== null && b.guess !== b.correct && isFinite(b.correct) && b.correct !== 0 && (
+                  <span className={`breakdown-direction${b.guess > b.correct ? " high" : " low"}`}>
+                    {b.guess > b.correct ? "↑ too high" : "↓ too low"}
+                    {" · "}
+                    {Math.min(999, Math.round(Math.abs(b.guess - b.correct) / Math.abs(b.correct) * 100))}% off
+                  </span>
+                )}
               </div>
             </div>
             <div className="breakdown-pts">+{b.pts}</div>

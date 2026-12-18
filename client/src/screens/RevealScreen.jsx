@@ -5,6 +5,7 @@ import MyScoreBanner from "../components/MyScoreBanner";
 import { getTier } from "../scoreTiers";
 import { playPtsForScore } from "../sounds";
 import useAutoAdvance from "../hooks/useAutoAdvance";
+import NumberLine from "../components/NumberLine";
 
 function formatNum(n) {
   if (n === null || n === undefined) return "—";
@@ -77,6 +78,15 @@ export default function RevealScreen() {
           </span>
         </div>
       </div>
+
+      <NumberLine
+        answer={answer}
+        answers={room.answers}
+        players={room.players}
+        selfId={selfId}
+        unit={unit}
+        revealed={revealed}
+      />
 
       <div className="results-list">
         {sorted.map((p, i) => {

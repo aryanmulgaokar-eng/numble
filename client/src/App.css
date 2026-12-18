@@ -4319,6 +4319,31 @@ input, textarea, select {
 .btn-leave-room:hover { color: #f87171; }
 
 /* ═══════════════════════════════════════════════════════════════
+   NUMBER LINE
+   ═══════════════════════════════════════════════════════════════ */
+.number-line-wrap {
+  margin: 0 0 20px;
+  padding: 18px 20px 12px;
+  background: rgba(255,255,255,0.03);
+  border: 1px solid var(--border);
+  border-radius: 14px;
+}
+
+.number-line-title {
+  font-size: 11px;
+  font-weight: 600;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--text2);
+  margin-bottom: 10px;
+}
+
+@keyframes nlFadeIn {
+  from { opacity: 0; transform: translateY(6px); }
+  to   { opacity: 1; transform: translateY(0); }
+}
+
+/* ═══════════════════════════════════════════════════════════════
    RENAME IN LOBBY
    ═══════════════════════════════════════════════════════════════ */
 .rename-btn {

@@ -165,8 +165,6 @@ const QUESTION_BANK = [
   { question: "How many meters long is the full human digestive system?", answer: 9, unit: "m", hint: "About 9 meters total" },
 
   // === SPORTS & ATHLETICS ===
-  { question: "How many meters long is an Olympic swimming pool?", answer: 50, unit: "m", hint: "Standard competition length" },
-  { question: "How many players are on a rugby union team?", answer: 15, unit: "players", hint: "More than soccer, less than American football" },
   { question: "What is the diameter of a basketball hoop in centimeters?", answer: 45, unit: "cm", hint: "Wide enough for two balls" },
   { question: "How many laps make up the Monaco Grand Prix?", answer: 78, unit: "laps", hint: "More laps than any other F1 race" },
   { question: "How many seats does Wembley Stadium hold?", answer: 90000, unit: "seats", hint: "One of Europe's largest stadiums" },
@@ -176,12 +174,9 @@ const QUESTION_BANK = [
   { question: "How many meters is a marathon?", answer: 42195, unit: "m", hint: "Just over 42 kilometers" },
   { question: "How many total Olympic gold medals did Michael Phelps win in his career?", answer: 23, unit: "gold medals", hint: "More than any other Olympian" },
   { question: "How many players are on a standard volleyball team on the court?", answer: 6, unit: "players", hint: "Same number as water polo" },
-  { question: "How many holes are played in a standard golf Major tournament?", answer: 72, unit: "holes", hint: "Four rounds of 18" },
-  { question: "How many players are on a cricket team?", answer: 11, unit: "players", hint: "Same as soccer" },
   { question: "How many total points did Michael Jordan score in his NBA career?", answer: 32292, unit: "points", hint: "Over 30,000 — fourth all-time" },
   { question: "What is the top speed of a MotoGP motorcycle in km/h?", answer: 350, unit: "km/h", hint: "About 350 km/h" },
   { question: "What is the weight of an Olympic shot put for men in kilograms?", answer: 7, unit: "kg", hint: "7.26 kg — about the weight of a heavy dumbbell" },
-  { question: "How many players are on a baseball team?", answer: 9, unit: "players", hint: "Same as cricket" },
   { question: "How many meters is an Olympic sprint hurdles race?", answer: 110, unit: "m", hint: "Just over 100 meters" },
   { question: "How many centimeters is the diameter of a standard soccer ball?", answer: 22, unit: "cm", hint: "About 22 cm or 68-70 cm circumference" },
   { question: "How many people attended Woodstock in 1969 approximately?", answer: 400000, unit: "people", hint: "Hundreds of thousands" },
@@ -190,12 +185,9 @@ const QUESTION_BANK = [
   { question: "How many Grand Slam tennis titles did Serena Williams win?", answer: 23, unit: "titles", hint: "More than any other player in the Open Era" },
 
   // === MUSIC ===
-  { question: "How many keys does a standard piano have?", answer: 88, unit: "keys", hint: "52 white and 36 black" },
   { question: "What is the standard tuning frequency of concert A in Hz?", answer: 440, unit: "Hz", hint: "The A above middle C" },
-  { question: "How many symphonies did Beethoven compose?", answer: 9, unit: "symphonies", hint: "His ninth is the most famous" },
   { question: "How many million copies did Thriller by Michael Jackson sell worldwide?", answer: 70, unit: "million copies", hint: "The best-selling album of all time" },
   { question: "How many strings does a standard acoustic guitar have?", answer: 6, unit: "strings", hint: "Doubled on a 12-string guitar" },
-  { question: "How many semitones are in a musical octave?", answer: 12, unit: "semitones", hint: "The chromatic scale" },
   { question: "How many years did the Beatles exist as a band?", answer: 10, unit: "years", hint: "1960 to 1970" },
   { question: "What year was the first Grammy Award ceremony held?", answer: 1959, unit: "", hint: "Late 1950s" },
   { question: "How many octaves does a standard piano span?", answer: 7, unit: "octaves", hint: "Seven and a third octaves" },
@@ -213,14 +205,11 @@ const QUESTION_BANK = [
   { question: "How many liters of milk does it take to make 1 kilogram of cheese?", answer: 10, unit: "liters", hint: "About 10 liters per kg" },
   { question: "How many million Oreos are produced per day globally?", answer: 40, unit: "million/day", hint: "Tens of millions per day" },
   { question: "What is the Scoville rating of a habanero pepper?", answer: 200000, unit: "Scoville units", hint: "Hundreds of thousands" },
-  { question: "How many calories are in a gram of fat?", answer: 9, unit: "calories/g", hint: "More than carbs or protein" },
   { question: "How many grams of caffeine are in a standard espresso shot?", answer: 63, unit: "mg", hint: "About 63 milligrams" },
 
   // === COMPUTING & TECHNOLOGY ===
-  { question: "How many bits are in a byte?", answer: 8, unit: "bits", hint: "The fundamental unit of digital storage" },
   { question: "In what year was the first iPhone released?", answer: 2007, unit: "", hint: "Late 2000s, Steve Jobs era" },
   { question: "How many transistors did the original Intel 4004 processor have?", answer: 2300, unit: "transistors", hint: "A few thousand — the first commercial microprocessor" },
-  { question: "How many terabytes are in one petabyte?", answer: 1024, unit: "TB", hint: "Just over a thousand" },
   { question: "In what year did Facebook launch?", answer: 2004, unit: "", hint: "Early 2000s, Harvard dorm room" },
   { question: "How many watts does a standard gaming PC use?", answer: 500, unit: "watts", hint: "About 500 watts" },
   { question: "In what year was the first personal computer, the Altair 8800, released?", answer: 1975, unit: "", hint: "Mid-1970s" },
@@ -242,7 +231,6 @@ const QUESTION_BANK = [
   { question: "How many km long is the longest nonstop commercial flight route?", answer: 17000, unit: "km", hint: "New York to Singapore, about 17,000 km" },
 
   // === BIOLOGY & ANIMALS ===
-  { question: "How many chromosomes does a standard human cell have?", answer: 46, unit: "chromosomes", hint: "23 pairs" },
   { question: "How many kilometers can an Arctic tern travel per year during migration?", answer: 70000, unit: "km", hint: "Almost twice Earth's circumference" },
   { question: "What is the top diving speed of a peregrine falcon in km/h?", answer: 390, unit: "km/h", hint: "Faster than a Formula 1 car" },
   { question: "How many kilograms does a blue whale's heart weigh?", answer: 180, unit: "kg", hint: "About the weight of two adult men" },
@@ -273,19 +261,16 @@ const QUESTION_BANK = [
   // === MEDICINE & HEALTH ===
   { question: "How many bones does an adult human have?", answer: 206, unit: "bones", hint: "Fewer than a baby, who has 270" },
   { question: "How many milliliters of blood does the average adult body contain?", answer: 5000, unit: "mL", hint: "About 5 liters" },
-  { question: "What is the normal human body temperature in degrees Celsius?", answer: 37, unit: "°C", hint: "About 98.6°F" },
   { question: "How many times does the human heart beat per year approximately?", answer: 42000000, unit: "beats/year", hint: "Tens of millions" },
   { question: "How many calories does the human brain use per day?", answer: 320, unit: "calories", hint: "About 20% of daily energy intake" },
   { question: "How many liters of air does the average adult breathe per day?", answer: 11000, unit: "liters/day", hint: "Thousands of liters" },
   { question: "What is the resting heart rate for an average adult in BPM?", answer: 70, unit: "bpm", hint: "60 to 80 is normal" },
-  { question: "How many days can a human survive without water on average?", answer: 3, unit: "days", hint: "About 3 days" },
   { question: "How many muscles does the human body have?", answer: 600, unit: "muscles", hint: "About 600 to 650" },
   { question: "How many times does the average person blink per day?", answer: 15000, unit: "blinks/day", hint: "About 15,000 times" },
   { question: "What is the speed of a nerve signal in km/h?", answer: 430, unit: "km/h", hint: "About 430 km/h" },
 
   // === GEOGRAPHY (additional) ===
   { question: "How many countries are there in Africa?", answer: 54, unit: "countries", hint: "More than any other continent" },
-  { question: "What percentage of Earth's surface is covered by water?", answer: 71, unit: "%", hint: "More than two-thirds" },
   { question: "How many time zones does Russia span?", answer: 11, unit: "time zones", hint: "From eastern Europe to the Pacific" },
   { question: "How many million people live in the metropolitan area of Tokyo?", answer: 37, unit: "million people", hint: "The world's largest city by population" },
   { question: "How many meters above sea level is Denver, Colorado?", answer: 1609, unit: "m", hint: "Exactly one mile high" },
@@ -304,7 +289,6 @@ const QUESTION_BANK = [
   { question: "How many million people does Shanghai have in its city proper?", answer: 24, unit: "million people", hint: "One of the most populous cities in the world" },
 
   // === SPACE (additional) ===
-  { question: "How many moons does Mars have?", answer: 2, unit: "moons", hint: "Phobos and Deimos" },
   { question: "What is the escape velocity from Earth in km/s?", answer: 11, unit: "km/s", hint: "About 11.2 km/s" },
   { question: "How many years did it take Voyager 1 to reach interstellar space from launch?", answer: 35, unit: "years", hint: "Launched 1977, crossed the heliopause in 2012" },
   { question: "What is the average surface temperature of Venus in degrees Celsius?", answer: 465, unit: "°C", hint: "Hotter than Mercury despite being further from the Sun" },
@@ -410,11 +394,8 @@ const QUESTION_BANK = [
   { question: "How many billion trees does the Earth have?", answer: 3000, unit: "billion trees", hint: "About 3 trillion trees" },
 
   // === NUMBERS & MATH ===
-  { question: "How many seconds are in a year?", answer: 31536000, unit: "seconds", hint: "About 31.5 million" },
   { question: "How many prime numbers are there below 100?", answer: 25, unit: "primes", hint: "About 25" },
   { question: "How many faces does a dodecahedron have?", answer: 12, unit: "faces", hint: "A regular polyhedron" },
-  { question: "How many edges does a standard cube have?", answer: 12, unit: "edges", hint: "Count the lines connecting the corners" },
-  { question: "What is 2 raised to the power of 10?", answer: 1024, unit: "", hint: "Just over 1,000" },
   { question: "How many digits does the number one trillion have?", answer: 13, unit: "digits", hint: "1 followed by 12 zeros" },
   { question: "How many times does the digit 1 appear in all numbers from 1 to 100?", answer: 21, unit: "times", hint: "Think carefully — 11 counts twice" },
 
@@ -438,14 +419,16 @@ async function generateDailyQuestionsAI(dateStr) {
       max_tokens: 1200,
       messages: [{
         role: "user",
-        content: `Today's date is ${dateStr}. Generate exactly 7 DIFFERENT challenging numerical trivia questions for a daily number-guessing game.
+        content: `Today's date is ${dateStr}. Generate exactly 7 DIFFERENT hard numerical trivia questions for a daily number-guessing game.
 
 Requirements for ALL 7 questions:
-- Each question must be on a COMPLETELY DIFFERENT topic (science, history, geography, biology, engineering, records, economics, etc.)
-- NOT common knowledge — no "how many days in a year", "boiling point of water", basic flags/capitals
-- Specific, verifiable facts: measurements, statistics, world records, engineering specs, astronomical data
+- Each must be on a COMPLETELY DIFFERENT topic (science, history, geography, biology, engineering, records, economics, etc.)
+- HARD: requires specialized knowledge or careful estimation — a typical adult should NOT be able to guess within 20% without domain knowledge
+- Specific, verifiable facts: obscure measurements, statistics, world records, engineering specs, astronomical data
+- NO common knowledge: not "days in a year", "piano keys", "Olympic pool length", "body temperature", "bits in a byte"
+- NO questions where players can calculate the answer from basics
 - All answers must be POSITIVE numbers (no zero, no negatives)
-- Difficulty: players must estimate — exact answers should be non-obvious
+- Answers should span wildly different magnitudes across the 7 questions
 - No two questions about the same subject
 
 Reply ONLY with a valid JSON array of exactly 7 objects, nothing else:
@@ -503,13 +486,16 @@ async function generateQuestionsForGame(count = 40) {
       max_tokens: 5000,
       messages: [{
         role: "user",
-        content: `Generate exactly ${count} unique challenging numerical trivia questions for a multiplayer number-guessing party game. Spread topics evenly across: space/astronomy, geography, biology/animals, history, sports/athletics, music, food/cooking, engineering/architecture, physics/chemistry, economics/technology, medicine/health, world records/extremes, language/culture, environment/oceans, and mathematics.
+        content: `Generate exactly ${count} unique HARD numerical trivia questions for a multiplayer number-guessing party game. Spread topics evenly across: space/astronomy, geography, biology/animals, history, sports/athletics, music, food/cooking, engineering/architecture, physics/chemistry, economics/technology, medicine/health, world records/extremes, language/culture, environment/oceans, and mathematics.
 
 Rules for every question:
-- Specific verifiable fact — NOT common knowledge (no "days in a year", "boiling point of water")
+- HARD: a typical adult should NOT be able to guess within 20% without domain knowledge
+- Specific verifiable fact — absolutely NOT common knowledge (no "days in a year", "piano keys", "Olympic pool length", "body temperature", "bits in a byte", team sizes)
+- NO questions where players can calculate the answer from basics
 - Answer must be a POSITIVE number greater than zero
-- Players must estimate — exact answer should be non-obvious
+- Players must estimate — exact answers should be non-obvious and require real knowledge
 - No duplicate topics within this batch
+- Answers should span wildly different magnitudes across the batch
 
 Reply with ONLY a JSON array, no other text:
 [{"question":"...?","answer":123,"unit":"km","hint":"8-12 word order-of-magnitude clue"},...]`,

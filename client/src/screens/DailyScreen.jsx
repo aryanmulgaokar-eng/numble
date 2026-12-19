@@ -16,7 +16,8 @@ import {
 function calcScore(guess, answer) {
   if (guess === null || !isFinite(guess) || answer === 0) return 0;
   const pctOff = Math.abs(guess - answer) / Math.abs(answer);
-  return Math.max(0, Math.round(100 * (1 - pctOff)));
+  // Steep quadratic curve: 10% off = 64pts, 25% off = 25pts, 50%+ off = 0
+  return Math.max(0, Math.round(100 * Math.pow(Math.max(0, 1 - pctOff * 2), 2)));
 }
 
 const QUESTION_TIME = 15;

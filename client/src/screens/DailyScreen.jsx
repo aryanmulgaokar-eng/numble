@@ -12,6 +12,7 @@ import { isSoundOn, setSoundOn } from "../sounds";
 import {
   playTick, playSuccess, playMiss, playVictory, playAchievement, playUrgent, playPtsForScore,
 } from "../sounds";
+import { trackEvent } from "../analytics.js";
 
 function calcScore(guess, answer) {
   if (guess === null || !isFinite(guess) || answer === 0) return 0;
@@ -753,6 +754,7 @@ export default function DailyScreen({ onMulti, onArchive, onPractice, onMenuOpen
       setDraft("");
       setTimeLeft(QUESTION_TIME);
       setPhase("playing");
+      trackEvent("tly_daily_started", { dive: getDiveNumber() });
       try {
         localStorage.setItem(`tallyon_daily_session_${todayStr()}`, JSON.stringify({
           questions: data.questions,
@@ -849,6 +851,7 @@ export default function DailyScreen({ onMulti, onArchive, onPractice, onMenuOpen
         playMiss();
       }
       if (earned.length > 0) setTimeout(() => playAchievement(), 600);
+      trackEvent("tly_daily_completed", { score: data.totalScore, dive: getDiveNumber() });
       setPhase("results");
     } catch {
       setError("Failed to submit — your score may not have been saved.");

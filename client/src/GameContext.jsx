@@ -5,16 +5,16 @@ const GameContext = createContext(null);
 
 function loadSavedSession() {
   try {
-    const name = localStorage.getItem("numble_name");
-    const emoji = localStorage.getItem("numble_emoji");
-    const code = localStorage.getItem("numble_room_code");
+    const name = localStorage.getItem("tallyon_name");
+    const emoji = localStorage.getItem("tallyon_emoji");
+    const code = localStorage.getItem("tallyon_room_code");
     if (name && emoji && code) return { creds: { playerName: name, emoji }, code };
   } catch {}
   return null;
 }
 
 function clearSavedRoom() {
-  try { localStorage.removeItem("numble_room_code"); } catch {}
+  try { localStorage.removeItem("tallyon_room_code"); } catch {}
 }
 
 export function GameProvider({ children }) {
@@ -42,7 +42,7 @@ export function GameProvider({ children }) {
       setError(null);
       if (data?.code) {
         roomCodeRef.current = data.code;
-        try { localStorage.setItem("numble_room_code", data.code); } catch {}
+        try { localStorage.setItem("tallyon_room_code", data.code); } catch {}
       }
     }
     function onError(msg) {
@@ -61,7 +61,7 @@ export function GameProvider({ children }) {
     }
     function onRenameOk({ name }) {
       if (credRef.current) credRef.current = { ...credRef.current, playerName: name };
-      try { localStorage.setItem("numble_name", name); } catch {}
+      try { localStorage.setItem("tallyon_name", name); } catch {}
     }
     function onRoomClosed() {
       setRoom(null);
@@ -107,12 +107,12 @@ export function GameProvider({ children }) {
     clearError: () => setError(null),
     createRoom: (playerName, emoji) => {
       credRef.current = { playerName, emoji };
-      try { localStorage.setItem("numble_emoji", emoji); localStorage.setItem("numble_name", playerName); } catch {}
+      try { localStorage.setItem("tallyon_emoji", emoji); localStorage.setItem("tallyon_name", playerName); } catch {}
       socket.emit("create_room", { playerName, emoji });
     },
     joinRoom: (roomCode, playerName, emoji) => {
       credRef.current = { playerName, emoji };
-      try { localStorage.setItem("numble_emoji", emoji); localStorage.setItem("numble_name", playerName); } catch {}
+      try { localStorage.setItem("tallyon_emoji", emoji); localStorage.setItem("tallyon_name", playerName); } catch {}
       socket.emit("join_room", { roomCode, playerName, emoji });
     },
     setRounds: (n) => socket.emit("set_rounds", { totalRounds: n }),

@@ -113,7 +113,7 @@ app.get("/api/practice/question", (req, res) => {
 
 const MODE_LABELS = {
   standard: "⭐ Standard",
-  bomb: "💣 Numble Bomb",
+  bomb: "💣 Tallyon Bomb",
   reaction: "⚡ Chain Reaction",
   chain: "🔗 Cosmic Chain",
 };
@@ -168,5 +168,5 @@ if (isProduction) {
 }
 
 httpServer.listen(PORT, () => {
-  console.log(`Numble server running on port ${PORT}`);
+  console.log(`Tallyon server running on port ${PORT}`);
 });

@@ -1,7 +1,7 @@
-const STATS_KEY = "numble_stats";
-const HISTORY_KEY = "numble_history";
-const ACHIEVEMENTS_KEY = "numble_achievements";
-const AVATAR_KEY = "numble_avatar";
+const STATS_KEY = "tallyon_stats";
+const HISTORY_KEY = "tallyon_history";
+const ACHIEVEMENTS_KEY = "tallyon_achievements";
+const AVATAR_KEY = "tallyon_avatar";
 
 export const ACHIEVEMENT_DEFS = [
   { id: "first_game",   icon: "🎯", label: "First Move",     desc: "Play your first daily challenge" },
@@ -54,7 +54,7 @@ export function getAverageScore() {
 
 export function hasPlayedToday() {
   const date = new Date().toISOString().slice(0, 10);
-  try { return !!localStorage.getItem(`numble_daily_${date}`); } catch { return false; }
+  try { return !!localStorage.getItem(`tallyon_daily_${date}`); } catch { return false; }
 }
 
 // Called once after submitting daily answers. Returns array of newly earned achievement defs.
@@ -169,5 +169,5 @@ export function buildShareText(date, totalScore, breakdown) {
     if (b.pts > 0)   return "🟠";
     return "🔴";
   }).join("");
-  return `Numble 🚀 ${date}\nMission ${totalScore}/700\n\n${dots}\n\n${typeof window !== "undefined" ? window.location.hostname : "numble-fm44.onrender.com"}`;
+  return `Tallyon 🚀 ${date}\nMission ${totalScore}/700\n\n${dots}\n\n${typeof window !== "undefined" ? window.location.hostname : "tallyon.io"}`;
 }

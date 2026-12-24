@@ -15,7 +15,7 @@ const MODES = [
   {
     id: "bomb",
     icon: "💣",
-    name: "Numble Bomb",
+    name: "Tallyon Bomb",
     rules: [
       { icon: "⭕", text: <>Players sit in a circle. The <strong>bomb passes clockwise</strong> each turn.</> },
       { icon: "⏳", text: <>The bomb holder has a short timer to answer. <strong>Score ≥ 20 pts</strong> to pass the bomb safely.</> },

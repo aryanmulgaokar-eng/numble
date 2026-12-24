@@ -33,7 +33,7 @@ function useCopyShare(code) {
   function trigger() {
     const url = `${window.location.origin}?room=${code}`;
     if (navigator.share) {
-      navigator.share({ title: "Join my Numble game", url }).catch(() => {});
+      navigator.share({ title: "Join my Tallyon game", url }).catch(() => {});
     } else {
       navigator.clipboard?.writeText(url).catch(() => {});
       setState("copied");
@@ -179,11 +179,11 @@ const AVATAR_EMOJIS = [
 ];
 
 function getSavedName() {
-  try { return localStorage.getItem("numble_name") ?? ""; } catch { return ""; }
+  try { return localStorage.getItem("tallyon_name") ?? ""; } catch { return ""; }
 }
 
 function saveName(n) {
-  try { localStorage.setItem("numble_name", n); } catch {}
+  try { localStorage.setItem("tallyon_name", n); } catch {}
 }
 
 export default function HomeScreen({ onBack }) {
@@ -244,7 +244,7 @@ export default function HomeScreen({ onBack }) {
 
       <div className="home-hero">
         <div className="home-logo">🎯</div>
-        <h1 className="home-title">Numble</h1>
+        <h1 className="home-title">Tallyon</h1>
         <p className="home-sub">The number guessing game — closest answer wins.</p>
       </div>
 
@@ -367,7 +367,7 @@ export default function HomeScreen({ onBack }) {
 
       <div className="home-social-footer">
         <a
-          href="https://twitter.com/intent/follow?screen_name=numblehq"
+          href="https://twitter.com/intent/follow?screen_name=tallyonhq"
           target="_blank"
           rel="noopener noreferrer"
           className="home-social-link"
@@ -376,7 +376,7 @@ export default function HomeScreen({ onBack }) {
         </a>
         <span style={{ opacity: 0.3 }}>·</span>
         <a
-          href="https://numble.myshopify.com"
+          href="https://tallyon.myshopify.com"
           target="_blank"
           rel="noopener noreferrer"
           className="home-social-link"

@@ -12,7 +12,7 @@ export default function ProfileScreen({ onBack }) {
     <div className="profile-screen">
       <div className="profile-top-nav">
         <button className="profile-back-btn" onClick={onBack}>← Back</button>
-        <div className="profile-nav-title">🚀 MY NUMBLE</div>
+        <div className="profile-nav-title">🚀 MY TALLYON</div>
         <div />
       </div>
 

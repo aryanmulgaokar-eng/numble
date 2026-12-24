@@ -21,7 +21,7 @@ function fallbackCopy(text) {
 function shareInvite(code) {
   const url = inviteUrl(code);
   if (navigator.share) {
-    navigator.share({ title: "Join my Numble game", url }).catch(() => {});
+    navigator.share({ title: "Join my Tallyon game", url }).catch(() => {});
   } else if (navigator.clipboard?.writeText) {
     navigator.clipboard.writeText(url).catch(() => fallbackCopy(url));
   } else {
@@ -31,7 +31,7 @@ function shareInvite(code) {
 
 const GAME_MODES = [
   { id: "standard", icon: "⭐", name: "Standard",      desc: "Everyone answers — most accurate score wins each round" },
-  { id: "bomb",     icon: "💣", name: "Numble Bomb",   desc: "Take turns clockwise. Keep guessing until you score ≥20 pts or the timer runs out — time out and lose a life. Last standing wins!" },
+  { id: "bomb",     icon: "💣", name: "Tallyon Bomb",   desc: "Take turns clockwise. Keep guessing until you score ≥20 pts or the timer runs out — time out and lose a life. Last standing wins!" },
   { id: "reaction", icon: "⚡", name: "Chain Reaction", desc: "Everyone answers at once — lowest scorer gets zapped. Last player standing wins!" },
   { id: "chain",    icon: "🔗", name: "Cosmic Chain",  desc: "Predict Higher or Lower, then prove it. Wrong prediction loses a life!" },
 ];
@@ -225,7 +225,7 @@ export default function LobbyScreen() {
       {isHost && mode === "bomb" && (
         <div className="card">
           <p className="hint-text" style={{ textAlign: "center", padding: "8px 0" }}>
-            💣 Numble Bomb has no rounds — play continues until one player remains
+            💣 Tallyon Bomb has no rounds — play continues until one player remains
           </p>
         </div>
       )}

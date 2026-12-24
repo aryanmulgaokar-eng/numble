@@ -1,6 +1,6 @@
 import { getStats, getLevel, getAverageScore } from "../gameData";
 
-const MERCH_URL = "https://numble.myshopify.com";
+const MERCH_URL = "https://tallyon.myshopify.com";
 
 const NAV_TILES = [
   { id: "daily",    icon: "🚀", label: "DAILY LAUNCH",  primary: true },
@@ -8,7 +8,7 @@ const NAV_TILES = [
   { id: "multi",    icon: "🎮", label: "MULTIPLAYER" },
   { id: "archive",  icon: "↺",  label: "ARCHIVE" },
   { id: "packs",    icon: "⊞",  label: "THEMED PACKS",  disabled: true },
-  { id: "profile",  icon: "👤", label: "MY NUMBLE" },
+  { id: "profile",  icon: "👤", label: "MY TALLYON" },
 ];
 
 export default function NavMenu({ currentMode, onNavigate, onClose }) {
@@ -26,7 +26,7 @@ export default function NavMenu({ currentMode, onNavigate, onClose }) {
 
         {/* Header */}
         <div className="nav-panel-header">
-          <div className="nav-panel-logo">🚀 NUMBLE</div>
+          <div className="nav-panel-logo">🚀 TALLYON</div>
           <button type="button" className="nav-close-btn" onClick={onClose}>✕</button>
         </div>
 

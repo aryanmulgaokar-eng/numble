@@ -73,7 +73,7 @@ export default function FinalScreen({ onHome }) {
       const isSelf = p.id === selfId;
       return `${m} ${p.emoji || ""} ${p.name}${isSelf ? " (me)" : ""} — ${p.score} pts`;
     });
-    const text = `Numble 🎮 · Room ${room.code}\n\n${lines.join("\n")}\n\n${window.location.hostname}`;
+    const text = `Tallyon 🎮 · Room ${room.code}\n\n${lines.join("\n")}\n\n${window.location.hostname}`;
     if (navigator.share) {
       navigator.share({ text }).catch(() => copyText(text));
       return;

@@ -10,10 +10,10 @@ function formatNum(n) {
 }
 
 function getArchiveResult(date) {
-  try { return JSON.parse(localStorage.getItem(`numble_archive_${date}`) ?? "null"); } catch { return null; }
+  try { return JSON.parse(localStorage.getItem(`tallyon_archive_${date}`) ?? "null"); } catch { return null; }
 }
 function saveArchiveResult(date, data) {
-  try { localStorage.setItem(`numble_archive_${date}`, JSON.stringify(data)); } catch {}
+  try { localStorage.setItem(`tallyon_archive_${date}`, JSON.stringify(data)); } catch {}
 }
 
 function getLast30Days() {

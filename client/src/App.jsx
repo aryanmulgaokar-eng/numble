@@ -27,7 +27,7 @@ class ErrorBoundary extends Component {
     this.state = { crashed: false };
   }
   static getDerivedStateFromError() { return { crashed: true }; }
-  componentDidCatch(err, info) { console.error("Numble crash:", err, info?.componentStack); }
+  componentDidCatch(err, info) { console.error("Tallyon crash:", err, info?.componentStack); }
   render() {
     if (!this.state.crashed) return this.props.children;
     return (
@@ -88,7 +88,7 @@ function InGameHeader() {
   function share() {
     const url = `${window.location.origin}?room=${room.code}`;
     if (navigator.share) {
-      navigator.share({ title: "Join my Numble game", url }).catch(() => {});
+      navigator.share({ title: "Join my Tallyon game", url }).catch(() => {});
     } else if (navigator.clipboard?.writeText) {
       navigator.clipboard.writeText(url).catch(() => fallbackCopy(url));
       setCopied(true);

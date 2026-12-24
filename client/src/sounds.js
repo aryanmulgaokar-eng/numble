@@ -8,11 +8,11 @@ function ac() {
 }
 
 export function isSoundOn() {
-  try { return localStorage.getItem("numble_sound") !== "off"; } catch { return true; }
+  try { return localStorage.getItem("tallyon_sound") !== "off"; } catch { return true; }
 }
 
 export function setSoundOn(val) {
-  try { localStorage.setItem("numble_sound", val ? "on" : "off"); } catch {}
+  try { localStorage.setItem("tallyon_sound", val ? "on" : "off"); } catch {}
 }
 
 function tone(freq, type = "sine", dur = 0.15, vol = 0.28, delay = 0) {

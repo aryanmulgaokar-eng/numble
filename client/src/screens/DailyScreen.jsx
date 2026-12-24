@@ -22,7 +22,7 @@ function calcScore(guess, answer) {
 
 const QUESTION_TIME = 15;
 const MAX_SCORE = 700;
-const MERCH_URL = "https://numble.myshopify.com";
+const MERCH_URL = "https://tallyon.myshopify.com";
 
 function todayStr() { return new Date().toISOString().slice(0, 10); }
 
@@ -33,17 +33,17 @@ function getDiveNumber() {
 
 function getStoredResult() {
   try {
-    const raw = localStorage.getItem(`numble_daily_${todayStr()}`);
+    const raw = localStorage.getItem(`tallyon_daily_${todayStr()}`);
     return raw ? JSON.parse(raw) : null;
   } catch { return null; }
 }
 
 function storeResult(result) {
-  try { localStorage.setItem(`numble_daily_${todayStr()}`, JSON.stringify(result)); } catch {}
+  try { localStorage.setItem(`tallyon_daily_${todayStr()}`, JSON.stringify(result)); } catch {}
 }
 
 function getSavedName() {
-  try { return localStorage.getItem("numble_name") ?? ""; } catch { return ""; }
+  try { return localStorage.getItem("tallyon_name") ?? ""; } catch { return ""; }
 }
 
 function formatNum(n) {
@@ -72,7 +72,7 @@ const TIERS = [
   { max: 250, name: "Breaking Atmosphere",    desc: "Picking up speed.",           color: "#22d3a0" },
   { max: 400, name: "Low Earth Orbit",        desc: "Houston, we have lift.",      color: "#6c63ff" },
   { max: 549, name: "Deep Space Drift",       desc: "Far from home.",              color: "#8b5cf6" },
-  { max: 699, name: "Event Horizon",          desc: "One in a Numble.",            color: "#fbbf24" },
+  { max: 699, name: "Event Horizon",          desc: "One in a Tallyon.",           color: "#fbbf24" },
   { max: 700, name: "PERFECT ORBIT",          desc: "Flawless. Beyond the stars.", color: "#ef4444" },
 ];
 
@@ -102,7 +102,7 @@ function drawResultCard(canvas, date, totalScore, breakdown, streak) {
   ctx.font = "bold 26px system-ui, sans-serif";
   ctx.fillStyle = "#f0f0f8";
   ctx.textAlign = "left";
-  ctx.fillText("NUMBLE 🚀", 36, 54);
+  ctx.fillText("TALLYON 🚀", 36, 54);
   ctx.font = "15px system-ui, sans-serif";
   ctx.fillStyle = "#9090b0";
   ctx.textAlign = "right";
@@ -351,7 +351,7 @@ function TopNav({ onMulti, onArchive, onPractice, onMenuOpen }) {
   return (
     <div className="daily-top-nav">
       <button type="button" className="hamburger-btn" onClick={onMenuOpen}>☰</button>
-      <div className="daily-nav-logo">🚀 <span>NUMBLE</span></div>
+      <div className="daily-nav-logo">🚀 <span>TALLYON</span></div>
       <div className="daily-nav-actions">
         <SoundToggle />
         {onPractice && (
@@ -390,17 +390,17 @@ function ResultsView({ results, distribution, stats, newAchievements, leaderboar
     const canvas = cardRef.current;
     if (!canvas) return;
     canvas.toBlob(async (blob) => {
-      const file = new File([blob], `numble-${todayStr()}.png`, { type: "image/png" });
+      const file = new File([blob], `tallyon-${todayStr()}.png`, { type: "image/png" });
       if (navigator.share && navigator.canShare?.({ files: [file] })) {
         try {
-          await navigator.share({ files: [file], title: "Numble", text: buildShareText(todayStr(), totalScore, breakdown) });
+          await navigator.share({ files: [file], title: "Tallyon", text: buildShareText(todayStr(), totalScore, breakdown) });
           setShareState("shared");
           setTimeout(() => setShareState("idle"), 2000);
           return;
         } catch {}
       }
       const link = document.createElement("a");
-      link.download = `numble-${todayStr()}.png`;
+      link.download = `tallyon-${todayStr()}.png`;
       link.href = canvas.toDataURL("image/png");
       link.click();
     });
@@ -585,8 +585,8 @@ function ResultsView({ results, distribution, stats, newAchievements, leaderboar
       <div className="social-card-wrap">
         <div className="social-card-icon">𝕏</div>
         <div className="social-card-body">
-          <div className="social-card-title">FOLLOW NUMBLE</div>
-          <p className="social-card-sub">Keep up with Numble between missions.</p>
+          <div className="social-card-title">FOLLOW TALLYON</div>
+          <p className="social-card-sub">Keep up with Tallyon between missions.</p>
         </div>
         <button type="button" className="btn-social-follow" onClick={handleTwitter}>FOLLOW ↗</button>
       </div>
@@ -595,7 +595,7 @@ function ResultsView({ results, distribution, stats, newAchievements, leaderboar
       <a href={MERCH_URL} target="_blank" rel="noopener noreferrer" className="shop-card-wrap">
         <span className="shop-card-icon">🎽</span>
         <div>
-          <div className="shop-card-title">SHOP NUMBLE</div>
+          <div className="shop-card-title">SHOP TALLYON</div>
           <div className="shop-card-sub">Tees, sweats &amp; caps</div>
         </div>
         <span className="shop-card-arrow">↗</span>
@@ -722,7 +722,7 @@ export default function DailyScreen({ onMulti, onArchive, onPractice, onMenuOpen
     } else {
       // Check for an in-progress game to resume
       let saved;
-      try { saved = JSON.parse(localStorage.getItem(`numble_daily_session_${todayStr()}`)); } catch {}
+      try { saved = JSON.parse(localStorage.getItem(`tallyon_daily_session_${todayStr()}`)); } catch {}
       if (saved?.questions && Array.isArray(saved.partialAnswers) && saved.qIdx < 7) {
         setQuestions(saved.questions);
         setCorrectAnswers(saved.answers);
@@ -753,7 +753,7 @@ export default function DailyScreen({ onMulti, onArchive, onPractice, onMenuOpen
       setTimeLeft(QUESTION_TIME);
       setPhase("playing");
       try {
-        localStorage.setItem(`numble_daily_session_${todayStr()}`, JSON.stringify({
+        localStorage.setItem(`tallyon_daily_session_${todayStr()}`, JSON.stringify({
           questions: data.questions,
           answers: data.answers,
           partialAnswers: Array(7).fill(null),
@@ -794,7 +794,7 @@ export default function DailyScreen({ onMulti, onArchive, onPractice, onMenuOpen
     answersRef.current[qIdx] = guess;
     setAnswers([...answersRef.current]);
     try {
-      const sessionKey = `numble_daily_session_${todayStr()}`;
+      const sessionKey = `tallyon_daily_session_${todayStr()}`;
       const session = JSON.parse(localStorage.getItem(sessionKey) ?? "{}");
       session.partialAnswers = [...answersRef.current];
       session.qIdx = qIdx + 1; // next question to resume on
@@ -828,7 +828,7 @@ export default function DailyScreen({ onMulti, onArchive, onPractice, onMenuOpen
       });
       const data = await res.json();
       storeResult({ results: data, distribution: data.distribution, leaderboard: data.leaderboard ?? [] });
-      try { localStorage.removeItem(`numble_daily_session_${todayStr()}`); } catch {}
+      try { localStorage.removeItem(`tallyon_daily_session_${todayStr()}`); } catch {}
       const earned = recordDailyResult(todayStr(), data.totalScore, data.breakdown);
       const freshStats = getStats();
 
@@ -888,7 +888,7 @@ export default function DailyScreen({ onMulti, onArchive, onPractice, onMenuOpen
           </div>
           <div className="intro-title-block">
             <div className="intro-logo-row">🚀</div>
-            <h1 className="intro-title">NUMBLE</h1>
+            <h1 className="intro-title">TALLYON</h1>
             <div className="intro-tagline">THE DAILY LAUNCH</div>
             <p className="intro-rules-text">7 prompts · 15 seconds each · closer answers launch higher</p>
           </div>
@@ -918,7 +918,7 @@ export default function DailyScreen({ onMulti, onArchive, onPractice, onMenuOpen
             <input
               className="intro-name-input"
               value={playerName}
-              onChange={(e) => { setPlayerName(e.target.value); try { localStorage.setItem("numble_name", e.target.value); } catch {} }}
+              onChange={(e) => { setPlayerName(e.target.value); try { localStorage.setItem("tallyon_name", e.target.value); } catch {} }}
               maxLength={20}
               placeholder="Your name (leaderboard)"
             />

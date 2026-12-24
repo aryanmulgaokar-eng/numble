@@ -30,8 +30,9 @@ const CHAIN_REVEAL_MS    = 8000;
 
 function calculateScore(guess, answer) {
   if (!isFinite(guess) || !isFinite(answer) || answer === 0) return 0;
-  const percentOff = Math.abs(guess - answer) / Math.abs(answer);
-  return Math.max(0, Math.round(100 * (1 - percentOff)));
+  const pctOff = Math.abs(guess - answer) / Math.abs(answer);
+  if (pctOff > 2) return 0;
+  return Math.max(1, Math.round(100 * Math.pow(1 - pctOff / 2, 2)));
 }
 
 // Pre-fetch a batch of AI questions into room.questionPool in the background.

@@ -1,4 +1,5 @@
 const Anthropic = require("@anthropic-ai/sdk");
+const { getRecent, markUsed } = require("./usedQuestions");
 
 let client = null;
 function getClient() {
@@ -410,8 +411,12 @@ const QUESTION_BANK = [
 
 // ── AI question generation (all 7 at once) ───────────────────────────────────
 
-async function generateDailyQuestionsAI(dateStr) {
+async function generateDailyQuestionsAI(dateStr, recentQuestions = []) {
   if (!process.env.ANTHROPIC_API_KEY) return null;
+
+  const avoidBlock = recentQuestions.length > 0
+    ? `\n\nSTRICT — Do NOT repeat or closely paraphrase ANY of these previously used questions:\n${recentQuestions.map(q => `- ${q}`).join("\n")}\n`
+    : "";
 
   try {
     const response = await getClient().messages.create({
@@ -429,8 +434,7 @@ Requirements for ALL 7 questions:
 - NO questions where players can calculate the answer from basics
 - All answers must be POSITIVE numbers (no zero, no negatives)
 - Answers should span wildly different magnitudes across the 7 questions
-- No two questions about the same subject
-
+- No two questions about the same subject${avoidBlock}
 Reply ONLY with a valid JSON array of exactly 7 objects, nothing else:
 [
   {"question":"...?","answer":42,"unit":"km","hint":"order of magnitude clue, 8-12 words"},
@@ -464,14 +468,22 @@ Reply ONLY with a valid JSON array of exactly 7 objects, nothing else:
 
 // Public API: returns 7 questions for the given date.
 // AI-generated when possible; deterministic fallback otherwise.
-// Same date ALWAYS returns the same questions even after server restart.
+// Tracks used questions to avoid repeats across days.
 async function getDailyQuestionsForDate(dateStr) {
-  const baseSet = pickForDate(dateStr, QUESTION_BANK, 7);
+  const recentQuestions = getRecent(dateStr);
 
-  const aiQuestions = await generateDailyQuestionsAI(dateStr);
-  if (aiQuestions) return aiQuestions;
+  const aiQuestions = await generateDailyQuestionsAI(dateStr, recentQuestions);
+  if (aiQuestions) {
+    markUsed(dateStr, aiQuestions);
+    return aiQuestions;
+  }
 
-  return baseSet;
+  // Static fallback: exclude previously used questions, then pick from remainder
+  const usedSet = new Set(recentQuestions.map(q => q.trim().toLowerCase()));
+  const freshBank = QUESTION_BANK.filter(q => !usedSet.has(q.question.trim().toLowerCase()));
+  const fallbackSet = freshBank.length >= 7 ? pickForDate(dateStr, freshBank, 7) : pickForDate(dateStr, QUESTION_BANK, 7);
+  markUsed(dateStr, fallbackSet);
+  return fallbackSet;
 }
 
 // ── Batch question generation for multiplayer games ───────────────────────────

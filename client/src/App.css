@@ -1036,6 +1036,46 @@ ul { list-style: none; }
 
 .results-score-ring { margin-top: 8px; }
 
+/* ── Tally display ── */
+.tally-display {
+  text-align: center;
+  padding: 20px 16px 16px;
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+}
+.tally-header {
+  font-size: 0.63rem;
+  letter-spacing: 0.14em;
+  color: var(--text2);
+  margin-bottom: 14px;
+}
+.tally-visual {
+  min-height: 36px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  margin-bottom: 10px;
+}
+.tally-count {
+  font-family: var(--font-heading);
+  font-size: 2rem;
+  font-weight: 700;
+  line-height: 1;
+  color: var(--text);
+  margin-bottom: 6px;
+}
+.tally-denom {
+  font-size: 1.1rem;
+  font-weight: 400;
+  color: var(--text2);
+}
+.tally-phrase {
+  font-size: 0.75rem;
+  letter-spacing: 0.04em;
+  color: var(--text2);
+}
+
 /* ── Bell curve ── */
 .bell-curve-wrap {
   width: 100%;

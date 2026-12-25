@@ -3,7 +3,7 @@ import ConfettiCanvas from "../components/ConfettiCanvas";
 import ScoreRevealScreen from "../components/ScoreRevealScreen";
 import {
   getStats, getHistory, getAverageScore,
-  recordDailyResult, buildShareText,
+  recordDailyResult, buildShareText, scoreToTallies,
   getLevel, getLevelProgress, getCreature,
 } from "../gameData";
 import { isSoundOn, setSoundOn } from "../sounds";
@@ -364,6 +364,66 @@ function TopNav({ onMulti, onArchive, onPractice, onMenuOpen }) {
   );
 }
 
+// ── Tally display ────────────────────────────────────────────────────────────
+
+const TALLY_PHRASES = [
+  "Zero tallies — the floor is lava 🔴",
+  "1 tally — the numbers resist you",
+  "2 tallies — warming up",
+  "3 tallies — halfway there",
+  "4 tallies — solid run",
+  "5 tallies — sharp instincts",
+  "6 tallies — elite territory 🔥",
+  "7 tallies — PERFECT RUN 🎯",
+];
+
+function TallyMarks({ count }) {
+  const H = 32, SW = 2.5, MX = 11, PAD = 4;
+  // 7 total marks: group of 5 (marks 0-4) then group of 2 (marks 5-6)
+  const g1x = PAD;
+  const g2x = g1x + 4 * MX + PAD * 2 + 10;
+  const marks = [
+    // group 1 — 4 verticals
+    { type: "v", x: g1x,            idx: 0 },
+    { type: "v", x: g1x + MX,       idx: 1 },
+    { type: "v", x: g1x + 2 * MX,   idx: 2 },
+    { type: "v", x: g1x + 3 * MX,   idx: 3 },
+    // group 1 — diagonal (counts as mark 4)
+    { type: "d", x1: g1x - PAD, y1: H - SW, x2: g1x + 3 * MX + PAD, y2: SW, idx: 4 },
+    // group 2 — 2 verticals
+    { type: "v", x: g2x,       idx: 5 },
+    { type: "v", x: g2x + MX,  idx: 6 },
+  ];
+  const totalW = g2x + MX + PAD;
+  return (
+    <svg viewBox={`0 0 ${totalW} ${H}`} width={totalW} height={H} style={{ overflow: "visible" }}>
+      {marks.map((m, i) => {
+        const earned = m.idx < count;
+        const stroke = earned ? "var(--accent)" : "var(--border)";
+        const opacity = earned ? 1 : 0.35;
+        if (m.type === "v")
+          return <line key={i} x1={m.x} y1={SW} x2={m.x} y2={H - SW}
+            stroke={stroke} strokeWidth={SW} strokeLinecap="round" opacity={opacity} />;
+        return <line key={i} x1={m.x1} y1={m.y1} x2={m.x2} y2={m.y2}
+          stroke={stroke} strokeWidth={SW} strokeLinecap="round" opacity={opacity} />;
+      })}
+    </svg>
+  );
+}
+
+function TallyDisplay({ count }) {
+  return (
+    <div className="tally-display">
+      <div className="tally-header">TODAY'S TALLIES</div>
+      <div className="tally-visual">
+        <TallyMarks count={count} />
+      </div>
+      <div className="tally-count">{count} <span className="tally-denom">/ 7</span></div>
+      <div className="tally-phrase">{TALLY_PHRASES[count]}</div>
+    </div>
+  );
+}
+
 // ── Results view ──────────────────────────────────────────────────────────────
 
 function ResultsView({ results, distribution, stats, newAchievements, leaderboard, onMulti, onArchive, onPractice, onMenuOpen }) {
@@ -481,6 +541,9 @@ function ResultsView({ results, distribution, stats, newAchievements, leaderboar
           </svg>
         </div>
       </div>
+
+      {/* Tally count */}
+      <TallyDisplay count={scoreToTallies(totalScore)} />
 
       {/* Bell curve + countdown */}
       <BellCurve distribution={distribution} myScore={totalScore} />

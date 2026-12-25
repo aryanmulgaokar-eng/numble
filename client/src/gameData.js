@@ -160,14 +160,22 @@ export function getCreature(streak) {
   return c;
 }
 
+// ── Tallies ─────────────────────────────────────────────────────────────────
+
+export function scoreToTallies(score) {
+  return Math.floor(score / 100);
+}
+
 // ── Share card ──────────────────────────────────────────────────────────────
 
 export function buildShareText(date, totalScore, breakdown) {
+  const tallies = scoreToTallies(totalScore);
+  const tallyRow = "✦".repeat(tallies) + "✧".repeat(7 - tallies);
   const dots = breakdown.map((b) => {
     if (b.pts >= 70) return "🟢";
     if (b.pts >= 30) return "🟡";
     if (b.pts > 0)   return "🟠";
     return "🔴";
   }).join("");
-  return `Tallyon 🚀 ${date}\nMission ${totalScore}/700\n\n${dots}\n\n${typeof window !== "undefined" ? window.location.hostname : "tallyon.io"}`;
+  return `Tallyon 🚀 ${date}\n${tallyRow}  ${tallies}/7 tallies\nScore: ${totalScore}/700\n\n${dots}\n\n${typeof window !== "undefined" ? window.location.hostname : "tallyon.io"}`;
 }

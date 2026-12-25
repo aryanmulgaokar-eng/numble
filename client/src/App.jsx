@@ -186,7 +186,7 @@ function GameRouter() {
       {mode === "pro"      && <ProScreen onBack={() => setMode("daily")} onActivated={() => setMode("daily")} />}
       {mode === "multi"    && <HomeScreen onBack={() => setMode("daily")} />}
       {mode === "archive"  && <ArchiveScreen onBack={() => setMode("daily")} isPro={isPro} />}
-      {mode === "practice" && <PracticeScreen onBack={() => setMode("daily")} isPro={isPro} />}
+      {mode === "practice" && <PracticeScreen onBack={() => setMode("daily")} onPro={() => setMode("pro")} isPro={isPro} />}
       {mode === "profile"  && <ProfileScreen onBack={() => setMode("daily")} />}
       {(mode === "daily" || !["pro","multi","archive","practice","profile","pro_success"].includes(mode)) && (
         <DailyScreen

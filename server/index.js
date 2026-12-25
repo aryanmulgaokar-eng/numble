@@ -70,7 +70,7 @@ function scoreArchive(rawQ, guesses) {
   const breakdown = rawQ.map((q, i) => {
     const guess = typeof guesses[i] === "number" && isFinite(guesses[i]) ? guesses[i] : null;
     const pctOff = guess !== null && q.answer !== 0 ? Math.abs(guess - q.answer) / Math.abs(q.answer) : null;
-    const pts = pctOff === null || pctOff > 2 ? 0 : Math.max(1, Math.round(100 * Math.pow(1 - pctOff / 2, 2)));
+    const pts = pctOff === null || pctOff > 2 ? 0 : guess === q.answer ? 100 : Math.min(99, Math.max(1, Math.round(100 * Math.pow(1 - pctOff / 2, 2))));
     totalScore += pts;
     return { question: q.question, unit: q.unit, correct: q.answer, guess, pts };
   });

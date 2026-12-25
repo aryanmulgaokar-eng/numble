@@ -613,7 +613,7 @@ function ResultsView({ results, distribution, stats, newAchievements, leaderboar
         <div className="breakdown-header">Question breakdown</div>
         {breakdown.map((b, i) => (
           <div key={i}
-            className={`breakdown-row ${b.pts === 100 ? "exact" : b.pts >= 70 ? "close" : b.pts >= 30 ? "ok" : "miss"}`}
+            className={`breakdown-row ${b.guess === b.correct ? "exact" : b.pts >= 70 ? "close" : b.pts >= 30 ? "ok" : "miss"}`}
           >
             <div className="breakdown-num">Q{i + 1}</div>
             <div className="breakdown-body">

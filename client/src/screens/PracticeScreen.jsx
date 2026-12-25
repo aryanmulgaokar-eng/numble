@@ -7,8 +7,9 @@ function formatNum(n) {
 
 function scorePts(guess, answer) {
   if (guess === null || answer === 0) return 0;
+  if (guess === answer) return 100;
   const pctOff = Math.abs(guess - answer) / Math.abs(answer);
-  return Math.max(0, Math.round(100 * (1 - pctOff)));
+  return Math.min(99, Math.max(0, Math.round(100 * (1 - pctOff))));
 }
 
 function dotColor(pts) {
@@ -18,17 +19,17 @@ function dotColor(pts) {
   return "#ef4444";
 }
 
-export default function PracticeScreen({ onBack, isPro }) {
+export default function PracticeScreen({ onBack, onPro, isPro }) {
   if (!isPro) {
     return (
-      <div className="screen">
-        <div style={{ padding: "2rem", textAlign: "center", maxWidth: 400, margin: "0 auto" }}>
-          <button className="back-btn" onClick={onBack} style={{ display: "block", marginBottom: "2rem" }}>← Back</button>
+      <div className="screen center-screen">
+        <button className="back-btn" onClick={onBack} style={{ alignSelf: "flex-start" }}>← Back</button>
+        <div style={{ textAlign: "center", maxWidth: 360 }}>
           <div style={{ fontSize: "3rem", marginBottom: "1rem" }}>⚡</div>
           <h2 style={{ color: "#fff", marginBottom: "0.5rem" }}>Pro Feature</h2>
           <p style={{ color: "#9090b0", marginBottom: "0.5rem" }}>Upgrade to Tallyon Pro for unlimited practice questions.</p>
           <p style={{ color: "#6c63ff", marginBottom: "1.5rem" }}>$4.99/month · cancel anytime</p>
-          <button className="btn-primary" onClick={onBack}>← Back</button>
+          <button className="btn-primary btn-large" onClick={onPro}>Upgrade to Pro →</button>
         </div>
       </div>
     );

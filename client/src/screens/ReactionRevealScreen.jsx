@@ -127,7 +127,7 @@ export default function ReactionRevealScreen() {
                   </span>
                   {guess != null && answer && (
                     <span className="result-pct-off">
-                      {pts === 100
+                      {guess === answer
                         ? "Exact! 🎯"
                         : pts >= 90
                         ? `So close! 🔥${pctOffLabel(guess, answer) ? ` · ${pctOffLabel(guess, answer)}` : ""}`

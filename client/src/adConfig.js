@@ -3,7 +3,7 @@
 // 2. Replace the values below with your real IDs from the AdSense dashboard
 // 3. Ads only activate when AD_CLIENT no longer contains "REPLACE"
 
-export const AD_CLIENT = "ca-pub-REPLACE_WITH_YOUR_PUBLISHER_ID";
+export const AD_CLIENT = "ca-pub-9132242590635281";
 
 export const AD_SLOTS = {
   // Persistent sticky ads (Krillion-style)

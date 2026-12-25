@@ -1,5 +1,6 @@
 import { useEffect, useRef } from "react";
 import { AD_CLIENT, ADS_ENABLED } from "../adConfig";
+import { usePro } from "../hooks/usePro";
 
 let scriptInjected = false;
 
@@ -14,18 +15,19 @@ function injectAdScript() {
 }
 
 export default function AdUnit({ slot, format = "auto" }) {
+  const { isPro } = usePro();
   const pushed = useRef(false);
 
   useEffect(() => {
-    if (!ADS_ENABLED || !slot || slot.includes("REPLACE") || pushed.current) return;
+    if (!ADS_ENABLED || !slot || slot.includes("REPLACE") || pushed.current || isPro) return;
     pushed.current = true;
     injectAdScript();
     setTimeout(() => {
       try { (window.adsbygoogle = window.adsbygoogle || []).push({}); } catch {}
     }, 150);
-  }, [slot]);
+  }, [slot, isPro]);
 
-  if (!ADS_ENABLED || !slot || slot.includes("REPLACE")) return null;
+  if (!ADS_ENABLED || !slot || slot.includes("REPLACE") || isPro) return null;
 
   return (
     <div className="ad-unit-wrap">

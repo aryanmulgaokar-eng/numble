@@ -21,7 +21,7 @@ function calcScore(guess, answer) {
   return Math.max(1, Math.round(100 * Math.pow(1 - pctOff / 2, 2)));
 }
 
-const QUESTION_TIME = 15;
+const QUESTION_TIME = 20;
 const MAX_SCORE = 700;
 const MERCH_URL = "https://tallyon.myshopify.com";
 
@@ -883,11 +883,11 @@ export default function DailyScreen({ onMulti, onArchive, onPractice, onMenuOpen
             <div className="intro-logo-row">🚀</div>
             <h1 className="intro-title">TALLYON</h1>
             <div className="intro-tagline">THE DAILY LAUNCH</div>
-            <p className="intro-rules-text">7 prompts · 15 seconds each · closer answers launch higher</p>
+            <p className="intro-rules-text">7 prompts · 20 seconds each · closer answers launch higher</p>
           </div>
           <details className="how-to-play-details">
             <summary>▶ HOW TO PLAY</summary>
-            <p>A number question appears. You have 15 seconds to guess. The closer you are, the higher you launch — up to 100 points per question. After all 7, see how far into space you made it.</p>
+            <p>A number question appears. You have 20 seconds to guess. The closer you are, the higher you launch — up to 100 points per question. After all 7, see how far into space you made it.</p>
           </details>
         </div>
 

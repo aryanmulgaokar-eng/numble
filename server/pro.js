@@ -84,8 +84,13 @@ async function handleVerify(req, res) {
 
     res.json({ pro, until });
   } catch (err) {
-    // Invalid key or Stripe error — treat as not pro
-    res.json({ pro: false });
+    // Subscription not found on Stripe → definitely not pro (deleted/invalid)
+    if (err?.statusCode === 404 || err?.code === "resource_missing") {
+      return res.json({ pro: false });
+    }
+    // Any other error (network, Stripe outage) → give benefit of the doubt
+    // so a Stripe hiccup doesn't lock out paying subscribers
+    res.json({ pro: true });
   }
 }
 

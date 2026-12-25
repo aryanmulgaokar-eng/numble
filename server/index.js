@@ -172,6 +172,14 @@ app.get("/api/lobbies/quickplay", (req, res) => {
   res.json({ code: list[0]?.code ?? null });
 });
 
+// POST /api/feedback — logs player feedback to Render logs (view in dashboard)
+app.post("/api/feedback", (req, res) => {
+  const { message } = req.body ?? {};
+  if (!message?.trim()) return res.status(400).json({ error: "Message required" });
+  console.log(`[FEEDBACK] ${new Date().toISOString()} | ${message.trim().slice(0, 1000)}`);
+  res.json({ ok: true });
+});
+
 if (isProduction) {
   const clientDist = path.join(__dirname, "../client/dist");
   app.use(express.static(clientDist));

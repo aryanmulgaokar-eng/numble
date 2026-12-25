@@ -4308,6 +4308,62 @@ input, textarea, select {
   .sticky-ad-bottom { display: none; }
 }
 
+/* ── Cookie consent banner ── */
+.cookie-banner {
+  position: fixed;
+  bottom: 0;
+  left: 0;
+  right: 0;
+  z-index: 300;
+  background: rgba(18, 18, 30, 0.97);
+  border-top: 1px solid var(--border);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 16px;
+  padding: 12px 20px;
+  flex-wrap: wrap;
+}
+.cookie-text {
+  margin: 0;
+  font-size: 0.82rem;
+  color: var(--text2);
+}
+.cookie-accept {
+  background: var(--accent);
+  color: #fff;
+  border: none;
+  border-radius: 8px;
+  padding: 6px 18px;
+  font-size: 0.82rem;
+  font-weight: 600;
+  cursor: pointer;
+  white-space: nowrap;
+  flex-shrink: 0;
+}
+.cookie-accept:hover { opacity: 0.85; }
+
+/* ── Tallyon legal links row ── */
+.tly-legal-row {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  margin-top: 8px;
+  justify-content: center;
+}
+.tly-legal-link {
+  background: none;
+  border: none;
+  color: var(--text2);
+  font-size: 0.75rem;
+  cursor: pointer;
+  padding: 0;
+  text-decoration: underline;
+  text-underline-offset: 2px;
+}
+.tly-legal-link:hover { color: var(--text); }
+.tly-legal-sep { color: var(--text2); font-size: 0.75rem; }
+
 /* ── Auto-advance hint ── */
 .auto-advance-hint {
   font-size: 0.72rem;

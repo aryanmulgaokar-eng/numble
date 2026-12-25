@@ -1,4 +1,6 @@
 import { useState } from "react";
+import PrivacyModal from "./PrivacyModal";
+import TermsModal from "./TermsModal";
 
 export default function ContactFooter() {
   const [open, setOpen] = useState(false);
@@ -27,6 +29,11 @@ export default function ContactFooter() {
         <button type="button" className="tly-cf-btn tly-cf-cta" onClick={() => setOpen(true)}>
           Tell us
         </button>
+        <div className="tly-legal-row">
+          <TermsModal />
+          <span className="tly-legal-sep">·</span>
+          <PrivacyModal />
+        </div>
       </div>
     );
   }

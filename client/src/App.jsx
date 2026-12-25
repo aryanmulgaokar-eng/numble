@@ -19,6 +19,7 @@ import SpaceBackground from "./components/SpaceBackground";
 import ProScreen from "./screens/ProScreen";
 import ProSuccessScreen from "./screens/ProSuccessScreen";
 import StickyAds from "./components/StickyAds";
+import CookieBanner from "./components/CookieBanner";
 import { usePro } from "./hooks/usePro";
 import { isSoundOn, setSoundOn } from "./sounds";
 
@@ -207,6 +208,7 @@ export default function App() {
         <ReconnectingToast />
         <GameRouter />
         <StickyAds />
+        <CookieBanner />
       </GameProvider>
     </ErrorBoundary>
   );

@@ -71,7 +71,25 @@ function DatePicker({ onSelect, onBack }) {
 
 // ── Archive game ──────────────────────────────────────────────────────────────
 
-export default function ArchiveScreen({ onBack }) {
+export default function ArchiveScreen({ onBack, isPro }) {
+  if (!isPro) {
+    return (
+      <div className="screen archive-screen">
+        <div className="archive-header">
+          <button type="button" className="back-btn" onClick={onBack}>← Back</button>
+          <h1 className="archive-title">📅 Archive</h1>
+          <div />
+        </div>
+        <div className="pro-gate">
+          <div className="pro-gate-icon">⚡</div>
+          <h2 className="pro-gate-title">Pro Feature</h2>
+          <p className="pro-gate-sub">Upgrade to Tallyon Pro to replay any past daily challenge.</p>
+          <p className="pro-gate-price">$4.99/month · cancel anytime</p>
+          <button className="btn-primary" onClick={onBack}>← Back</button>
+        </div>
+      </div>
+    );
+  }
   const [phase, setPhase] = useState("picker"); // picker | loading | playing | submitting | results
   const [selectedDate, setSelectedDate] = useState(null);
   const [questions, setQuestions] = useState(null);

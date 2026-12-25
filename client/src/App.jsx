@@ -16,10 +16,10 @@ import ChainScreen from "./screens/ChainScreen";
 import ChainRevealScreen from "./screens/ChainRevealScreen";
 import NavMenu from "./components/NavMenu";
 import SpaceBackground from "./components/SpaceBackground";
+import ProScreen from "./screens/ProScreen";
+import ProSuccessScreen from "./screens/ProSuccessScreen";
+import { usePro } from "./hooks/usePro";
 import { isSoundOn, setSoundOn } from "./sounds";
-
-// ── Feature flag: flip to true when launching Pro tier ($4.99/mo) ────────────
-const PRO_ENABLED = false;
 
 class ErrorBoundary extends Component {
   constructor(props) {
@@ -124,10 +124,14 @@ function InGameHeader() {
 
 function GameRouter() {
   const { room } = useGame();
+  const { isPro } = usePro();
   const [mode, setMode] = useState(() => {
     const params = new URLSearchParams(window.location.search);
+    if (params.get("pro_session")) return "pro_success";
+    if (params.get("pro_cancelled")) return "pro";
     return params.get("room") ? "multi" : "daily";
   });
+  const [proSession] = useState(() => new URLSearchParams(window.location.search).get("pro_session"));
   const [menuOpen, setMenuOpen] = useState(false);
 
   if (room) {
@@ -153,6 +157,17 @@ function GameRouter() {
     if (id === "practice") setMode("practice");
     if (id === "archive")  setMode("archive");
     if (id === "profile")  setMode("profile");
+    if (id === "pro")      setMode("pro");
+  }
+
+  function goHome() {
+    // Clear query params from URL
+    window.history.replaceState({}, "", window.location.pathname);
+    setMode("daily");
+  }
+
+  if (mode === "pro_success" && proSession) {
+    return <ProSuccessScreen sessionId={proSession} onDone={goHome} />;
   }
 
   return (
@@ -160,16 +175,18 @@ function GameRouter() {
       {menuOpen && (
         <NavMenu
           currentMode={mode}
+          isPro={isPro}
           onNavigate={navigate}
           onClose={() => setMenuOpen(false)}
         />
       )}
 
+      {mode === "pro"      && <ProScreen onBack={() => setMode("daily")} onActivated={() => setMode("daily")} />}
       {mode === "multi"    && <HomeScreen onBack={() => setMode("daily")} />}
-      {mode === "archive"  && <ArchiveScreen onBack={() => setMode("daily")} />}
-      {mode === "practice" && <PracticeScreen onBack={() => setMode("daily")} />}
+      {mode === "archive"  && <ArchiveScreen onBack={() => setMode("daily")} isPro={isPro} />}
+      {mode === "practice" && <PracticeScreen onBack={() => setMode("daily")} isPro={isPro} />}
       {mode === "profile"  && <ProfileScreen onBack={() => setMode("daily")} />}
-      {(mode === "daily" || !["multi","archive","practice","profile"].includes(mode)) && (
+      {(mode === "daily" || !["pro","multi","archive","practice","profile","pro_success"].includes(mode)) && (
         <DailyScreen
           onMulti={() => setMode("multi")}
           onPractice={() => setMode("practice")}

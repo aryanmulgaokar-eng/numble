@@ -18,7 +18,21 @@ function dotColor(pts) {
   return "#ef4444";
 }
 
-export default function PracticeScreen({ onBack }) {
+export default function PracticeScreen({ onBack, isPro }) {
+  if (!isPro) {
+    return (
+      <div className="screen">
+        <div style={{ padding: "2rem", textAlign: "center", maxWidth: 400, margin: "0 auto" }}>
+          <button className="back-btn" onClick={onBack} style={{ display: "block", marginBottom: "2rem" }}>← Back</button>
+          <div style={{ fontSize: "3rem", marginBottom: "1rem" }}>⚡</div>
+          <h2 style={{ color: "#fff", marginBottom: "0.5rem" }}>Pro Feature</h2>
+          <p style={{ color: "#9090b0", marginBottom: "0.5rem" }}>Upgrade to Tallyon Pro for unlimited practice questions.</p>
+          <p style={{ color: "#6c63ff", marginBottom: "1.5rem" }}>$4.99/month · cancel anytime</p>
+          <button className="btn-primary" onClick={onBack}>← Back</button>
+        </div>
+      </div>
+    );
+  }
   const [phase, setPhase] = useState("loading"); // loading | question | reveal
   const [question, setQuestion] = useState(null);
   const [draft, setDraft] = useState("");

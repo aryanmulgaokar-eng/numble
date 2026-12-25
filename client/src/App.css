@@ -2542,6 +2542,55 @@ ul { list-style: none; }
 .nav-merch-sub { font-size: 11px; color: var(--text2); }
 .nav-merch-arrow { margin-left: auto; color: var(--text2); font-size: 14px; }
 
+/* ── Nav Pro row ── */
+.nav-pro-row {
+  display: flex; align-items: center; gap: 12px;
+  width: 100%; padding: 14px 16px; margin: 8px 0;
+  background: linear-gradient(135deg, rgba(108,99,255,0.15), rgba(139,92,246,0.1));
+  border: 1px solid rgba(108,99,255,0.4); border-radius: var(--radius);
+  cursor: pointer; text-align: left; color: var(--text);
+}
+.nav-pro-row:hover { background: linear-gradient(135deg, rgba(108,99,255,0.25), rgba(139,92,246,0.2)); }
+.nav-pro-active { border-color: var(--success); background: linear-gradient(135deg, rgba(34,211,160,0.1), rgba(34,211,160,0.05)); }
+.nav-pro-icon { font-size: 22px; line-height: 1; }
+.nav-pro-title { font-size: 13px; font-weight: 700; color: var(--accent); }
+.nav-pro-active .nav-pro-title { color: var(--success); }
+.nav-pro-sub { font-size: 11px; color: var(--text2); }
+.nav-pro-arrow { margin-left: auto; color: var(--accent); font-size: 14px; }
+
+/* ── Pro screen ── */
+.pro-screen { min-height: 100dvh; display: flex; align-items: flex-start; justify-content: center; padding: 1rem; }
+.pro-screen-inner { width: 100%; max-width: 440px; padding: 2rem 1rem; }
+.pro-hero { text-align: center; margin: 1.5rem 0; }
+.pro-hero-icon { font-size: 4rem; margin-bottom: 0.5rem; }
+.pro-title { font-family: var(--font-heading); font-size: 2rem; font-weight: 800; color: var(--text); text-align: center; margin-bottom: 0.5rem; }
+.pro-price { font-size: 2.5rem; font-weight: 800; color: var(--accent); text-align: center; }
+.pro-price-period { font-size: 1rem; font-weight: 400; color: var(--text2); }
+.pro-sub { color: var(--text2); text-align: center; margin-bottom: 1.5rem; font-size: 0.95rem; }
+.pro-active-badge { text-align: center; color: var(--success); font-weight: 700; font-size: 0.85rem; letter-spacing: 0.08em; margin-bottom: 0.5rem; }
+.pro-features-list { background: var(--surface); border-radius: var(--radius); padding: 1.25rem; margin: 1.5rem 0; display: flex; flex-direction: column; gap: 0.75rem; }
+.pro-feature { color: var(--text); font-size: 0.95rem; padding-left: 0.25rem; }
+.pro-subscribe-btn { width: 100%; margin-top: 1rem; font-size: 1.1rem; padding: 1rem; }
+.pro-have-key-btn { width: 100%; margin-top: 0.75rem; background: none; border: none; color: var(--text2); font-size: 0.9rem; cursor: pointer; padding: 0.5rem; text-decoration: underline; }
+.pro-have-key-btn:hover { color: var(--text); }
+.pro-cancel-link { display: block; margin: 1.5rem auto 0; background: none; border: none; color: var(--text2); font-size: 0.8rem; cursor: pointer; text-decoration: underline; }
+.pro-fine-print { text-align: center; color: var(--text2); font-size: 0.75rem; margin-top: 1rem; }
+.pro-loading { text-align: center; color: var(--text2); padding: 2rem; }
+.pro-error { color: var(--danger); font-size: 0.85rem; text-align: center; margin: 0.5rem 0; }
+.pro-key-entry { display: flex; flex-direction: column; gap: 0.75rem; margin-top: 1rem; }
+.pro-key-label { color: var(--text2); font-size: 0.9rem; }
+.pro-key-input { width: 100%; background: var(--surface); border: 1px solid var(--border); border-radius: 10px; padding: 0.75rem 1rem; color: var(--text); font-size: 0.95rem; font-family: monospace; }
+.pro-key-display { background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius); padding: 1rem; margin: 1rem 0; display: flex; align-items: center; gap: 1rem; }
+.pro-key-code { font-family: monospace; font-size: 0.8rem; color: var(--accent); word-break: break-all; flex: 1; }
+.pro-copy-btn { background: var(--accent); border: none; border-radius: 8px; color: #fff; padding: 0.5rem 1rem; cursor: pointer; font-size: 0.85rem; white-space: nowrap; }
+
+/* ── Pro gate (shown when non-pro visits gated screen) ── */
+.pro-gate { text-align: center; padding: 3rem 1rem; }
+.pro-gate-icon { font-size: 3rem; margin-bottom: 0.75rem; }
+.pro-gate-title { font-family: var(--font-heading); font-size: 1.5rem; font-weight: 800; color: var(--text); margin-bottom: 0.5rem; }
+.pro-gate-sub { color: var(--text2); margin-bottom: 0.5rem; }
+.pro-gate-price { color: var(--accent); font-weight: 600; margin-bottom: 1.5rem; }
+
 /* ── Space-themed intro screen ── */
 .daily-intro-screen {
   min-height: 100dvh;

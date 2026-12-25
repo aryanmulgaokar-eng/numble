@@ -11,7 +11,7 @@ const NAV_TILES = [
   { id: "profile",  icon: "👤", label: "MY TALLYON" },
 ];
 
-export default function NavMenu({ currentMode, onNavigate, onClose }) {
+export default function NavMenu({ currentMode, isPro, onNavigate, onClose }) {
   const stats = getStats();
   const lv = stats ? getLevel(stats.totalScore ?? 0) : null;
 
@@ -60,6 +60,20 @@ export default function NavMenu({ currentMode, onNavigate, onClose }) {
             </button>
           ))}
         </div>
+
+        {/* Pro */}
+        <button
+          type="button"
+          className={`nav-pro-row${isPro ? " nav-pro-active" : ""}`}
+          onClick={() => go("pro")}
+        >
+          <span className="nav-pro-icon">⚡</span>
+          <div>
+            <div className="nav-pro-title">{isPro ? "PRO ACTIVE" : "GO PRO"}</div>
+            <div className="nav-pro-sub">{isPro ? "Practice + Full Archive unlocked" : "Unlimited Practice + Archive · $4.99/mo"}</div>
+          </div>
+          {!isPro && <span className="nav-pro-arrow">→</span>}
+        </button>
 
         {/* Merch */}
         <a href={MERCH_URL} target="_blank" rel="noopener noreferrer" className="nav-merch-row">

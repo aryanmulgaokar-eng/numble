@@ -9,10 +9,16 @@ const { pickForDate, QUESTION_BANK } = require("./questionGenerator");
 const { rooms } = require("./rooms");
 const { regionFromHeaders } = require("./region");
 
+const { handleCheckout, handleSession, handleVerify, handleWebhook } = require("./pro");
+
 const PORT = process.env.PORT || 3002;
 const isProduction = process.env.NODE_ENV === "production";
 
 const app = express();
+
+// Stripe webhook needs raw body — register BEFORE express.json()
+app.post("/api/pro/webhook", express.raw({ type: "application/json" }), handleWebhook);
+
 app.use(express.json());
 
 const httpServer = createServer(app);
@@ -108,6 +114,11 @@ app.get("/api/practice/question", (req, res) => {
   // Practice sends the answer so the client can reveal it
   res.json({ question: q.question, answer: q.answer, unit: q.unit, hint: q.hint });
 });
+
+// ── Pro subscription endpoints ───────────────────────────────────────────────
+app.post("/api/pro/checkout", handleCheckout);
+app.post("/api/pro/session",  handleSession);
+app.post("/api/pro/verify",   handleVerify);
 
 // ── Public lobby browser ─────────────────────────────────────────────────────
 

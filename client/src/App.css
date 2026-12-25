@@ -4264,19 +4264,49 @@ input, textarea, select {
    ADS + AUTO-ADVANCE + FINAL SCREEN POLISH
    ═══════════════════════════════════════════════════════════════ */
 
-/* ── Ad unit wrapper ── */
-.ad-unit-wrap {
-  width: 100%;
-  min-height: 90px;
-  background: var(--surface);
-  border: 1px solid var(--border);
-  border-radius: var(--radius);
-  overflow: hidden;
+/* ── Sticky ads (Krillion-style) ── */
+
+/* Mobile: fixed bottom bar */
+.sticky-ad-bottom {
+  position: fixed;
+  bottom: 0;
+  left: 0;
+  right: 0;
+  z-index: 200;
+  background: rgba(10, 10, 20, 0.97);
+  border-top: 1px solid var(--border);
+  min-height: 50px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 4px 0;
+}
+.sticky-ad-bottom ins { display: block; width: 100%; max-width: 320px; }
+
+/* Desktop: fixed side rectangles */
+.sticky-ad-left,
+.sticky-ad-right {
+  position: fixed;
+  top: 50%;
+  transform: translateY(-50%);
+  z-index: 200;
+  width: 160px;
   display: flex;
   align-items: center;
   justify-content: center;
 }
-.ad-unit-wrap ins { width: 100%; }
+.sticky-ad-left  { right: calc(50% + 290px); }
+.sticky-ad-right { left:  calc(50% + 290px); }
+.sticky-ad-left ins,
+.sticky-ad-right ins { display: block; width: 160px; min-height: 600px; }
+
+@media (max-width: 1059px) {
+  .sticky-ad-left,
+  .sticky-ad-right { display: none; }
+}
+@media (min-width: 1060px) {
+  .sticky-ad-bottom { display: none; }
+}
 
 /* ── Auto-advance hint ── */
 .auto-advance-hint {

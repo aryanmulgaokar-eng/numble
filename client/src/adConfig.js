@@ -6,9 +6,10 @@
 export const AD_CLIENT = "ca-pub-REPLACE_WITH_YOUR_PUBLISHER_ID";
 
 export const AD_SLOTS = {
-  dailyResults:  "REPLACE_WITH_SLOT_ID",   // shown after daily game results
-  finalScreen:   "REPLACE_WITH_SLOT_ID",   // shown after multiplayer game over
-  lobby:         "REPLACE_WITH_SLOT_ID",   // shown in lobby while waiting
+  // Persistent sticky ads (Krillion-style)
+  bottomBanner: "REPLACE_WITH_SLOT_ID",  // mobile: fixed bottom bar
+  sideLeft:     "REPLACE_WITH_SLOT_ID",  // desktop: fixed left side rectangle
+  sideRight:    "REPLACE_WITH_SLOT_ID",  // desktop: fixed right side rectangle
 };
 
 export const ADS_ENABLED = !AD_CLIENT.includes("REPLACE");

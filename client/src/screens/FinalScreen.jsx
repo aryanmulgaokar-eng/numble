@@ -1,8 +1,6 @@
 import { useState, useEffect, useRef } from "react";
 import { useGame } from "../GameContext";
 import ConfettiCanvas from "../components/ConfettiCanvas";
-import AdUnit from "../components/AdUnit";
-import { AD_SLOTS } from "../adConfig";
 import { playVictory, playSuccess } from "../sounds";
 
 function ScoreCounter({ score, delay = 0 }) {
@@ -188,8 +186,6 @@ export default function FinalScreen({ onHome }) {
           ))}
         </p>
       )}
-
-      <AdUnit slot={AD_SLOTS.finalScreen} />
 
       {isHost ? (
         <button type="button" className="btn-primary btn-large" onClick={playAgain}>

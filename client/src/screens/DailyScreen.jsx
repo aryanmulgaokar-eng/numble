@@ -1,8 +1,6 @@
 import { useState, useEffect, useRef, useCallback } from "react";
 import ConfettiCanvas from "../components/ConfettiCanvas";
 import ScoreRevealScreen from "../components/ScoreRevealScreen";
-import AdUnit from "../components/AdUnit";
-import { AD_SLOTS } from "../adConfig";
 import {
   getStats, getHistory, getAverageScore,
   recordDailyResult, buildShareText,
@@ -581,8 +579,6 @@ function ResultsView({ results, distribution, stats, newAchievements, leaderboar
         </div>
         <button type="button" className="btn-promo" onClick={onMulti}>PLAY MULTIPLAYER →</button>
       </div>
-
-      <AdUnit slot={AD_SLOTS.dailyResults} />
 
       <ContactFooter />
 

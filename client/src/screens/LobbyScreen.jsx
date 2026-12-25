@@ -1,6 +1,4 @@
 import { useState } from "react";
-import AdUnit from "../components/AdUnit";
-import { AD_SLOTS } from "../adConfig";
 import { useGame } from "../GameContext";
 import HowToPlayModal from "../components/HowToPlayModal";
 
@@ -394,7 +392,6 @@ export default function LobbyScreen() {
         </button>
       ) : (
         <>
-          <AdUnit slot={AD_SLOTS.lobby} />
           <p className="waiting-hint">Waiting for the host to start the game…</p>
         </>
       )}

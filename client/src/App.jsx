@@ -18,6 +18,7 @@ import NavMenu from "./components/NavMenu";
 import SpaceBackground from "./components/SpaceBackground";
 import ProScreen from "./screens/ProScreen";
 import ProSuccessScreen from "./screens/ProSuccessScreen";
+import StickyAds from "./components/StickyAds";
 import { usePro } from "./hooks/usePro";
 import { isSoundOn, setSoundOn } from "./sounds";
 
@@ -205,6 +206,7 @@ export default function App() {
         <SpaceBackground />
         <ReconnectingToast />
         <GameRouter />
+        <StickyAds />
       </GameProvider>
     </ErrorBoundary>
   );

@@ -13,6 +13,7 @@ import {
   playTick, playSuccess, playMiss, playVictory, playAchievement, playUrgent, playPtsForScore,
 } from "../sounds";
 import { trackEvent } from "../analytics.js";
+import ContactFooter from "../components/ContactFooter";
 
 function calcScore(guess, answer) {
   if (guess === null || !isFinite(guess) || answer === 0) return 0;
@@ -583,15 +584,7 @@ function ResultsView({ results, distribution, stats, newAchievements, leaderboar
 
       <AdUnit slot={AD_SLOTS.dailyResults} />
 
-      {/* Social card */}
-      <div className="social-card-wrap">
-        <div className="social-card-icon">𝕏</div>
-        <div className="social-card-body">
-          <div className="social-card-title">FOLLOW TALLYON</div>
-          <p className="social-card-sub">Keep up with Tallyon between missions.</p>
-        </div>
-        <button type="button" className="btn-social-follow" onClick={handleTwitter}>FOLLOW ↗</button>
-      </div>
+      <ContactFooter />
 
       {/* Shop */}
       <a href={MERCH_URL} target="_blank" rel="noopener noreferrer" className="shop-card-wrap">

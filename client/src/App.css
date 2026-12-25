@@ -4784,3 +4784,108 @@ input, textarea, select {
   padding: 4px 0;
 }
 .final-spectators span { margin: 0 3px; }
+
+/* ── Contact Footer (Tallyon) ───────────────────────────────── */
+.tly-contact-footer {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: center;
+  gap: 6px 10px;
+  padding: 14px 0;
+  font-size: 0.82rem;
+  color: #9090b0;
+}
+.tly-cf-prompt { opacity: 0.8; }
+.tly-cf-sep { opacity: 0.4; }
+.tly-cf-btn {
+  background: none;
+  border: none;
+  padding: 0;
+  cursor: pointer;
+  font: inherit;
+  font-size: 0.82rem;
+  color: #9090b0;
+  text-decoration: underline;
+  text-underline-offset: 2px;
+}
+.tly-cf-cta { color: #a78bfa; }
+.tly-cf-btn:hover { opacity: 0.75; }
+
+/* Email popup */
+.tly-popup-overlay {
+  position: fixed;
+  inset: 0;
+  background: rgba(0,0,0,0.6);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  z-index: 1000;
+  padding: 16px;
+}
+.tly-email-popup {
+  background: #1a1a2e;
+  border: 1px solid #3b3b6b;
+  border-radius: 14px;
+  padding: 24px;
+  width: 100%;
+  max-width: 340px;
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+.tly-popup-close {
+  position: absolute;
+  top: 12px;
+  right: 14px;
+  background: none;
+  border: none;
+  color: #9090b0;
+  font-size: 1rem;
+  cursor: pointer;
+}
+.tly-popup-title {
+  font-size: 0.95rem;
+  font-weight: 600;
+  color: #e0e0f0;
+  margin: 0;
+}
+.tly-email-row {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  background: #12122a;
+  border: 1px solid #3b3b6b;
+  border-radius: 8px;
+  padding: 10px 12px;
+}
+.tly-email-addr {
+  flex: 1;
+  font-size: 0.85rem;
+  color: #c0c0e0;
+  word-break: break-all;
+}
+.tly-copy-btn {
+  background: #3b3b6b;
+  border: none;
+  border-radius: 6px;
+  padding: 4px 10px;
+  color: #fff;
+  font-size: 0.78rem;
+  cursor: pointer;
+  white-space: nowrap;
+}
+.tly-copy-btn:hover { background: #5b5b9b; }
+.tly-open-mail-btn {
+  display: block;
+  text-align: center;
+  background: #6c63ff;
+  color: #fff;
+  border-radius: 8px;
+  padding: 10px;
+  font-size: 0.88rem;
+  font-weight: 600;
+  text-decoration: none;
+}
+.tly-open-mail-btn:hover { background: #7c74ff; }

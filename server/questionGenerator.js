@@ -483,6 +483,8 @@ Requirements for ALL 7 questions:
 - Specific, verifiable facts: obscure measurements, statistics, world records, engineering specs, astronomical data
 - NO common knowledge: not "days in a year", "piano keys", "Olympic pool length", "body temperature", "bits in a byte"
 - NO questions where players can calculate the answer from basics
+- NO ambiguous physics questions: do NOT ask about decibel loudness perception (dB perceived loudness vs intensity are different — always use intensity ratios and state the physical quantity explicitly)
+- NO approximate biological/anatomical facts without qualification: add "(approximately)" or a tolerance range in the question text when the answer varies significantly
 - All answers must be POSITIVE numbers greater than 0.0001 and less than 100 trillion
 - Answers should span wildly different magnitudes across the 7 questions
 - Each question must end with a "?"
@@ -571,6 +573,8 @@ Rules for every question:
 - HARD: a typical adult should NOT be able to guess within 20% without domain knowledge
 - Specific verifiable fact — absolutely NOT common knowledge (no "days in a year", "piano keys", "Olympic pool length", "body temperature", "bits in a byte", team sizes)
 - NO questions where players can calculate the answer from basics
+- NO ambiguous physics questions: state the exact physical quantity (e.g. "sound intensity ratio" not "how much louder"); never mix perceived and objective quantities
+- NO approximate facts without qualification: include "(approximately)" or a range in the question when the answer varies significantly across sources
 - Answer must be a POSITIVE number greater than 0.0001 and less than 100 trillion
 - Each question must end with a "?"
 - Players must estimate — exact answers should be non-obvious and require real knowledge

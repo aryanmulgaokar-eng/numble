@@ -29,6 +29,10 @@ export function GameProvider({ children }) {
   const roomCodeRef = useRef(savedSession?.code ?? null);
   // Set to true before an intentional leave so room_closed is not treated as an error
   const intentionalLeaveRef = useRef(false);
+  // Track the room code we just left so any in-flight room_update for that
+  // room is discarded — prevents a concurrent broadcast (e.g. another player
+  // joining at the same instant) from overwriting the client's null room state.
+  const leftRoomCodeRef = useRef(null);
 
   useEffect(() => {
     function onConnect() {
@@ -40,6 +44,13 @@ export function GameProvider({ children }) {
     }
     function onDisconnect() { setConnected(false); }
     function onRoomUpdate(data) {
+      // If the update is for the room we just left, discard it — a concurrent
+      // broadcast (another player joining at the same moment) can otherwise
+      // overwrite the null we set during leaveRoom and lock the UI on the lobby.
+      if (leftRoomCodeRef.current && data?.code === leftRoomCodeRef.current) {
+        return;
+      }
+      leftRoomCodeRef.current = null;
       setRoom(data);
       setError(null);
       if (data?.code) {
@@ -130,6 +141,7 @@ export function GameProvider({ children }) {
     startGame: () => socket.emit("start_game"),
     leaveRoom: () => {
       intentionalLeaveRef.current = true;
+      leftRoomCodeRef.current = roomCodeRef.current; // guard against stale room_update
       credRef.current = null;
       roomCodeRef.current = null;
       clearSavedRoom();

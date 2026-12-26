@@ -125,7 +125,7 @@ function InGameHeader() {
 }
 
 function GameRouter() {
-  const { room } = useGame();
+  const { room, leaveRoom, clearError } = useGame();
   const { isPro } = usePro();
   const [mode, setMode] = useState(() => {
     const params = new URLSearchParams(window.location.search);
@@ -148,12 +148,13 @@ function GameRouter() {
       case "REACT_REVEAL":    return <><InGameHeader /><ReactionRevealScreen /></>;
       case "CHAIN_QUESTION":  return <><InGameHeader /><ChainScreen /></>;
       case "CHAIN_REVEAL":    return <><InGameHeader /><ChainRevealScreen /></>;
-      case "GAME_OVER":       return <FinalScreen onHome={() => setMode("daily")} />;
+      case "GAME_OVER":       return <FinalScreen onHome={() => { leaveRoom(); clearError(); setMode("daily"); }} />;
       default: break;
     }
   }
 
   function navigate(id) {
+    clearError();
     if (id === "daily")    setMode("daily");
     if (id === "multi")    setMode("multi");
     if (id === "practice") setMode("practice");

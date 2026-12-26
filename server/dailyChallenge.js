@@ -14,6 +14,12 @@ function calculateScore(guess, answer) {
   return Math.max(1, Math.round(100 * Math.pow(1 - pctOff / 2, 2)));
 }
 
+function tomorrow() {
+  const d = new Date();
+  d.setUTCDate(d.getUTCDate() + 1);
+  return d.toISOString().slice(0, 10);
+}
+
 async function ensureToday() {
   const date = today();
   if (cache.has(date)) return cache.get(date);
@@ -28,6 +34,22 @@ async function ensureToday() {
   // Prune old dates
   for (const [d] of cache) {
     if (d < date) cache.delete(d);
+  }
+
+  // Pre-warm tomorrow's questions in the background so the first player of
+  // the next day never waits on an AI call. Fire-and-forget — failures are
+  // logged inside getDailyQuestionsForDate and fall back to the static bank.
+  const tmr = tomorrow();
+  if (!cache.has(tmr)) {
+    getDailyQuestionsForDate(tmr).then((raw) => {
+      if (cache.has(tmr)) return; // another request beat us to it
+      const qs = raw.map(q => ({ question: q.question, unit: q.unit, hint: q.hint }));
+      const ans = raw.map(q => q.answer);
+      cache.set(tmr, { questions: qs, answers: ans, scores: [], leaderboard: [] });
+      console.log(`[dailyChallenge] pre-warmed ${tmr} (${raw.length} questions)`);
+    }).catch((err) => {
+      console.warn(`[dailyChallenge] pre-warm for ${tmr} failed:`, err.message);
+    });
   }
 
   return entry;

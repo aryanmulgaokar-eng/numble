@@ -27,6 +27,8 @@ export function GameProvider({ children }) {
   const savedSession = loadSavedSession();
   const credRef = useRef(savedSession?.creds ?? null);
   const roomCodeRef = useRef(savedSession?.code ?? null);
+  // Set to true before an intentional leave so room_closed is not treated as an error
+  const intentionalLeaveRef = useRef(false);
 
   useEffect(() => {
     function onConnect() {
@@ -68,7 +70,10 @@ export function GameProvider({ children }) {
       credRef.current = null;
       roomCodeRef.current = null;
       clearSavedRoom();
-      setError("The host left — game ended.");
+      if (!intentionalLeaveRef.current) {
+        setError("The host left — game ended.");
+      }
+      intentionalLeaveRef.current = false;
     }
 
     socket.on("connect", onConnect);
@@ -124,6 +129,7 @@ export function GameProvider({ children }) {
     renameSelf: (name) => socket.emit("rename", { name }),
     startGame: () => socket.emit("start_game"),
     leaveRoom: () => {
+      intentionalLeaveRef.current = true;
       credRef.current = null;
       roomCodeRef.current = null;
       clearSavedRoom();

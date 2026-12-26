@@ -7,6 +7,56 @@ function getClient() {
   return client;
 }
 
+// Structured log line for every AI or fallback question generation call.
+function logAICall({ scope, latencyMs, generated, validated, model, error }) {
+  console.log(JSON.stringify({
+    t: "questionGen",
+    ts: new Date().toISOString(),
+    model: model ?? "claude-haiku-5-5",
+    scope,
+    latencyMs,
+    generated: generated ?? 0,
+    validated: validated ?? 0,
+    error: error ?? null,
+  }));
+}
+
+// Normalize question text for near-duplicate detection.
+// Strips leading "how many / what is / in what year" so "How many X" and
+// "What is the number of X" aren't treated as unique questions.
+function normalizeQ(q) {
+  return q.toLowerCase()
+    .replace(/^(how many|how much|what is the|what are the|in what year|what year did|how long|how far|how fast|how deep|how tall|how old)/i, "")
+    .replace(/[^a-z0-9 ]/g, "")
+    .replace(/\s+/g, " ")
+    .trim();
+}
+
+// Returns true when two normalized questions share enough tokens to be
+// considered near-duplicates (>50% token overlap in the shorter one).
+function tooSimilar(a, b) {
+  const ta = new Set(normalizeQ(a).split(" ").filter(w => w.length > 3));
+  const tb = new Set(normalizeQ(b).split(" ").filter(w => w.length > 3));
+  if (ta.size === 0 || tb.size === 0) return false;
+  let shared = 0;
+  for (const w of ta) if (tb.has(w)) shared++;
+  const shorter = Math.min(ta.size, tb.size);
+  return shared / shorter >= 0.6;
+}
+
+// Validate a single AI-generated question object.
+function isValidQuestion(d) {
+  if (!d || typeof d !== "object") return false;
+  if (typeof d.answer !== "number" || !isFinite(d.answer) || d.answer <= 0) return false;
+  // Reject absurdly large or tiny answers — real trivia facts stay in a
+  // sensible range (nothing bigger than world population × 10 000, nothing
+  // smaller than 0.0001).
+  if (d.answer > 1e14 || d.answer < 0.0001) return false;
+  if (typeof d.question !== "string" || d.question.trim().length < 15) return false;
+  if (typeof d.hint !== "string" || d.hint.trim().length < 5) return false;
+  return true;
+}
+
 // ── Deterministic date seeding ────────────────────────────────────────────────
 // Striped selection: each day gets a non-overlapping window of 7 questions.
 // cycle = floor(bank.length / 7) unique days before any question repeats.
@@ -418,26 +468,28 @@ async function generateDailyQuestionsAI(dateStr, recentQuestions = []) {
     ? `\n\nSTRICT — Do NOT repeat or closely paraphrase ANY of these previously used questions:\n${recentQuestions.map(q => `- ${q}`).join("\n")}\n`
     : "";
 
+  const t0 = Date.now();
   try {
     const response = await getClient().messages.create({
       model: "claude-haiku-5-5",
-      max_tokens: 1200,
+      max_tokens: 1400,
       messages: [{
         role: "user",
         content: `Today's date is ${dateStr}. Generate exactly 7 DIFFERENT hard numerical trivia questions for a daily number-guessing game.
 
 Requirements for ALL 7 questions:
-- Each must be on a COMPLETELY DIFFERENT topic (science, history, geography, biology, engineering, records, economics, etc.)
+- Each must be on a COMPLETELY DIFFERENT category — spread across: space/astronomy, geography, biology/animals, history, sports/athletics, engineering/architecture, physics/chemistry
 - HARD: requires specialized knowledge or careful estimation — a typical adult should NOT be able to guess within 20% without domain knowledge
 - Specific, verifiable facts: obscure measurements, statistics, world records, engineering specs, astronomical data
 - NO common knowledge: not "days in a year", "piano keys", "Olympic pool length", "body temperature", "bits in a byte"
 - NO questions where players can calculate the answer from basics
-- All answers must be POSITIVE numbers (no zero, no negatives)
+- All answers must be POSITIVE numbers greater than 0.0001 and less than 100 trillion
 - Answers should span wildly different magnitudes across the 7 questions
+- Each question must end with a "?"
 - No two questions about the same subject${avoidBlock}
 Reply ONLY with a valid JSON array of exactly 7 objects, nothing else:
 [
-  {"question":"...?","answer":42,"unit":"km","hint":"order of magnitude clue, 8-12 words"},
+  {"question":"...?","answer":42,"unit":"km","hint":"order of magnitude clue, 8-12 words","category":"geography"},
   ...
 ]`,
       }],
@@ -449,18 +501,32 @@ Reply ONLY with a valid JSON array of exactly 7 objects, nothing else:
     const arr = JSON.parse(match[0]);
     if (!Array.isArray(arr) || arr.length < 7) throw new Error("Not enough questions");
 
-    return arr.slice(0, 7).map(d => {
-      if (typeof d.answer !== "number" || !isFinite(d.answer) || d.answer <= 0) {
-        throw new Error(`Invalid answer: ${d.answer}`);
-      }
-      return {
+    // Validate each question and deduplicate near-similar ones.
+    const validated = [];
+    const categoryCounts = {};
+    for (const d of arr) {
+      if (!isValidQuestion(d)) continue;
+      // Reject near-duplicates within the batch
+      if (validated.some(v => tooSimilar(v.question, d.question))) continue;
+      // Soft category balance: allow at most 2 questions per category
+      const cat = String(d.category ?? "other").toLowerCase();
+      if ((categoryCounts[cat] ?? 0) >= 2) continue;
+      categoryCounts[cat] = (categoryCounts[cat] ?? 0) + 1;
+      validated.push({
         question: String(d.question),
         answer: Number(d.answer),
         unit: String(d.unit ?? ""),
         hint: String(d.hint ?? ""),
-      };
-    });
+      });
+      if (validated.length === 7) break;
+    }
+
+    if (validated.length < 7) throw new Error(`Only ${validated.length} valid questions after dedup/validation`);
+
+    logAICall({ scope: `daily:${dateStr}`, latencyMs: Date.now() - t0, generated: arr.length, validated: validated.length });
+    return validated;
   } catch (err) {
+    logAICall({ scope: `daily:${dateStr}`, latencyMs: Date.now() - t0, generated: 0, validated: 0, error: err.message });
     console.error("AI question generation failed:", err.message);
     return null;
   }
@@ -492,10 +558,11 @@ async function getDailyQuestionsForDate(dateStr) {
 async function generateQuestionsForGame(count = 40) {
   if (!process.env.ANTHROPIC_API_KEY) return [];
 
+  const t0 = Date.now();
   try {
     const response = await getClient().messages.create({
       model: "claude-haiku-5-5",
-      max_tokens: 5000,
+      max_tokens: 5500,
       messages: [{
         role: "user",
         content: `Generate exactly ${count} unique HARD numerical trivia questions for a multiplayer number-guessing party game. Spread topics evenly across: space/astronomy, geography, biology/animals, history, sports/athletics, music, food/cooking, engineering/architecture, physics/chemistry, economics/technology, medicine/health, world records/extremes, language/culture, environment/oceans, and mathematics.
@@ -504,13 +571,15 @@ Rules for every question:
 - HARD: a typical adult should NOT be able to guess within 20% without domain knowledge
 - Specific verifiable fact — absolutely NOT common knowledge (no "days in a year", "piano keys", "Olympic pool length", "body temperature", "bits in a byte", team sizes)
 - NO questions where players can calculate the answer from basics
-- Answer must be a POSITIVE number greater than zero
+- Answer must be a POSITIVE number greater than 0.0001 and less than 100 trillion
+- Each question must end with a "?"
 - Players must estimate — exact answers should be non-obvious and require real knowledge
 - No duplicate topics within this batch
 - Answers should span wildly different magnitudes across the batch
+- Maximum 3 questions per category across the whole batch
 
 Reply with ONLY a JSON array, no other text:
-[{"question":"...?","answer":123,"unit":"km","hint":"8-12 word order-of-magnitude clue"},...]`,
+[{"question":"...?","answer":123,"unit":"km","hint":"8-12 word order-of-magnitude clue","category":"geography"},...]`,
       }],
     });
 
@@ -520,16 +589,28 @@ Reply with ONLY a JSON array, no other text:
     const arr = JSON.parse(match[0]);
     if (!Array.isArray(arr)) return [];
 
-    return arr
-      .filter(d => typeof d.answer === "number" && isFinite(d.answer) && d.answer > 0)
-      .slice(0, count)
-      .map(d => ({
+    // Validate, deduplicate, and enforce category balance.
+    const validated = [];
+    const categoryCounts = {};
+    for (const d of arr) {
+      if (!isValidQuestion(d)) continue;
+      if (validated.some(v => tooSimilar(v.question, d.question))) continue;
+      const cat = String(d.category ?? "other").toLowerCase();
+      if ((categoryCounts[cat] ?? 0) >= 3) continue;
+      categoryCounts[cat] = (categoryCounts[cat] ?? 0) + 1;
+      validated.push({
         question: String(d.question),
         answer: Number(d.answer),
         unit: String(d.unit ?? ""),
         hint: String(d.hint ?? ""),
-      }));
+      });
+      if (validated.length === count) break;
+    }
+
+    logAICall({ scope: `game:${count}`, latencyMs: Date.now() - t0, generated: arr.length, validated: validated.length });
+    return validated;
   } catch (err) {
+    logAICall({ scope: `game:${count}`, latencyMs: Date.now() - t0, generated: 0, validated: 0, error: err.message });
     console.error("Game question batch generation failed:", err.message);
     return [];
   }

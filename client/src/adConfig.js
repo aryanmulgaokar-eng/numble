@@ -12,4 +12,5 @@ export const AD_SLOTS = {
   sideRight:    "REPLACE_WITH_SLOT_ID",  // desktop: fixed right side rectangle
 };
 
-export const ADS_ENABLED = !AD_CLIENT.includes("REPLACE");
+const hasRealSlots = Object.values(AD_SLOTS).some((s) => !s.includes("REPLACE"));
+export const ADS_ENABLED = !AD_CLIENT.includes("REPLACE") && hasRealSlots;
